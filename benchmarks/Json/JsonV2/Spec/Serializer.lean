@@ -54,6 +54,36 @@ def spec_serializer_value_string (impl : RepoImpl) : Prop :=
   ∀ (s : String),
     impl.json.serializer_value (JSON.string s) = impl.json.serializer_string s
 
+/-- Base-ten ASCII digits of an unsigned magnitude, with no leading zeroes. -/
+def serializerNumberDigits (n : Nat) : serializerBytes :=
+  if n < 10 then
+    [UInt8.ofNat (48 + n)]
+  else
+    serializerNumberDigits (n / 10) ++ [UInt8.ofNat (48 + n % 10)]
+termination_by n
+decreasing_by exact Nat.div_lt_self (by omega) (by decide)
+
+/-- Signed decimal bytes subject to the source serializer's magnitude length bound. -/
+def serializerNumberIntegerBytes (n : Int) : serializerResult serializerBytes :=
+  let digits := serializerNumberDigits n.natAbs
+  if digits.length ≥ 2 ^ 32 then
+    .error (.intTooLarge (Int.ofNat n.natAbs))
+  else
+    .ok ((if n < 0 then [45] else []) ++ digits)
+
+/-- The source number format uses a signed coefficient and omits a zero exponent. -/
+def serializerNumberBytes (d : Decimal) : serializerResult serializerBytes := do
+  let coefficient ← serializerNumberIntegerBytes d.n
+  if d.e10 = 0 then
+    pure coefficient
+  else
+    let exponent ← serializerNumberIntegerBytes d.e10
+    pure (coefficient ++ [101] ++ exponent)
+
+/-- Number serialization agrees with the source decimal format and length errors. -/
+def spec_serializer_number_bytes (impl : RepoImpl) : Prop :=
+  ∀ d : Decimal, impl.json.serializer_number d = serializerNumberBytes d
+
 /-- Value serialization delegates numeric values to serializer_number. -/
 def spec_serializer_value_number (impl : RepoImpl) : Prop :=
   ∀ (d : Decimal),
