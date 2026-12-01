@@ -4,6 +4,7 @@ Dated log of notable changes and decisions. Newest entry on top.
 
 ## 2026-12-02
 
+- Replaced Huffman's minimum-cover and top-level witness axioms with stable greedy constructions that retain the original dependent result types. Registered source-order specifications for both APIs.
 - Restored the pinned Chrome, Firefox, and OpenSSL policy reference bodies in Verdict. The bundled reference builds without `sorryAx`, and the added acceptance contracts cover legitimate inputs at the abstract policy layer.
 - Registered an independent specification for Json number serialization. It records the pinned Dafny format and makes coefficient and exponent errors observable in both grading modes.
 - Specified previously unobserved behavior in VerifiedBitmasks, sortedcontainers, and Huffman. Preserve the proof-bearing Huffman signatures and exercise duplicate indices across sorted search windows.

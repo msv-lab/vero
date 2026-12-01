@@ -1,5 +1,6 @@
 import Huffman.Harness
 import Huffman.Impl.Huffman
+import Huffman.Spec.Build
 
 /-!
 # Huffman.Spec.Huffman
@@ -25,3 +26,36 @@ def spec_huffman_build_minimum (impl : RepoImpl) : Prop :=
 /-- Coq theorem `not_null_m` translated as a proof obligation. -/
 def spec_not_null_m (impl : RepoImpl) : Prop :=
   ∀ (A : Type) [DecidableEq A] (empty : A) (m : List A), m ≠ []
+
+namespace HuffmanSourceModel
+
+def increment {A : Type} [DecidableEq A] (a : A) : List (A × Nat) → List (A × Nat)
+  | [] => [(a,1)]
+  | (b,n)::l => if a=b then (a,n+1)::l else (b,n)::increment a l
+
+def frequencies {A : Type} [DecidableEq A] : List A → List (A × Nat)
+  | [] => []
+  | a::m => increment a (frequencies m)
+
+def occurrences {A : Type} [DecidableEq A] (a : A) : List A → Nat
+  | [] => 0
+  | b::m => if a=b then occurrences a m + 1 else occurrences a m
+
+
+def paths {A : Type} : BTree A → Code A
+  | .leaf a => [(a,[])]
+  | .node l r =>
+    (paths l).map (fun p => (p.1,false :: p.2)) ++
+    (paths r).map (fun p => (p.1,true :: p.2))
+
+def code (A : Type) [DecidableEq A] (m : List A) : Code A :=
+  let f := fun a => occurrences a m
+  let forest := (frequencies m).map (fun p => BTree.leaf p.1)
+  ((HuffmanBuildModel.merge f forest.length (HuffmanBuildModel.sort f forest)).map paths).getD []
+
+end HuffmanSourceModel
+
+/-- The exact stable source merge, with the empty frequency table extended by the empty code. -/
+def spec_huffman_stable_code (impl : RepoImpl) : Prop :=
+  ∀ (A : Type) [DecidableEq A] (empty : A) (m : List A),
+    (impl.huffman.huffman A empty m).1 = HuffmanSourceModel.code A m

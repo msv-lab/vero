@@ -78,3 +78,9 @@ def spec_buildf_stable_merge (impl : RepoImpl) : Prop :=
   ∀ (A : Type) (f : A → Nat) (forest : List (BTree A)) (h : forest ≠ []),
     some (impl.huffman.buildf A f forest h).1 =
       HuffmanBuildModel.merge f forest.length (HuffmanBuildModel.sort f forest)
+
+/-- Coq's `build_fun` keeps the exact tree selected by `buildf` and proves its minimality. -/
+def spec_build_fun_stable_merge (impl : RepoImpl) : Prop :=
+  ∀ (A : Type) (f : A → Nat) (forest : List (BTree A)) (h : forest ≠ []),
+    some (impl.huffman.build_fun A f forest h).1 =
+      HuffmanBuildModel.merge f forest.length (HuffmanBuildModel.sort f forest)
