@@ -1,4 +1,5 @@
 import Verdict.Impl.Asn1
+import Verdict.Impl.UnicodeLower
 
 -- !benchmark @start imports
 -- !benchmark @end imports
@@ -214,7 +215,15 @@ inductive PolicyError where
     Steps: (1) case-fold to lower; (2) strip leading/trailing spaces;
     (3) collapse internal space runs. -/
 def normalizeString (s : String) : String :=
-  s.toLower.splitOn " " |>.filter (!·.isEmpty) |> String.intercalate " "
+  let rec normalize (seenText pendingSpace : Bool) : List Char → List Char
+    | [] => []
+    | c :: rest =>
+      if c = ' ' then
+        normalize seenText true rest
+      else
+        let leadingSpace := if seenText && pendingSpace then [' '] else []
+        leadingSpace ++ Verdict.UnicodeLower.charLower c ++ normalize true false rest
+  String.ofList (normalize false false s.toList)
 
 /-! ## § 7  Predicate API -/
 
@@ -237,10 +246,16 @@ def sameDN (dn1 dn2 : DistinguishedName) (normalize : Bool) : Bool :=
   dn1.rdns.length == dn2.rdns.length &&
   (dn1.rdns.zip dn2.rdns).all fun (r1, r2) => sameRDN r1 r2 normalize
 
-/-- `name1` is a suffix-subset of `name2` at the RDN level. -/
-def isSubtreeOf (name1 name2 : DistinguishedName) (normalize : Bool) : Bool :=
-  name2.rdns.length ≤ name1.rdns.length &&
-  sameDN { rdns := name1.rdns.drop (name1.rdns.length - name2.rdns.length) } name2 normalize
+/-- Compare the constraint RDN with the candidate RDN using attribute membership. -/
+def isRDNSubtreeOf (constraint candidate : List Attribute) (normalize : Bool) : Bool :=
+  constraint.length ≤ candidate.length &&
+  constraint.all (fun attr => candidate.any (fun other => sameAttr attr other normalize))
+
+/-- A directory-name constraint is a prefix of the candidate's RDN sequence.
+    Each aligned RDN must contain the attributes in the corresponding constraint. -/
+def isSubtreeOf (constraint candidate : DistinguishedName) (normalize : Bool) : Bool :=
+  constraint.rdns.length ≤ candidate.rdns.length &&
+  (constraint.rdns.zip candidate.rdns).all (fun (rdn1, rdn2) => isRDNSubtreeOf rdn1 rdn2 normalize)
 
 /-- RFC 6125 §6.4 wildcard hostname matching. Mirrors upstream Verus
     `match_name` (verdict/src/policy/common.rs): raw string comparison, no
@@ -254,7 +269,7 @@ def matchName (pattern name : String) : Bool :=
       (String.ofList (pattern.toList.drop 2) == name ||
         (nameLen > patLen - 1 &&
          name.endsWith (String.ofList (pattern.toList.drop 1)) &&
-         !(String.ofList (name.toList.take (nameLen - (patLen - 1)))).any (· == '.')))
+         !(name.toList.take (nameLen - (patLen - 1))).any (· == '.')))
   else
     pattern == name
 
@@ -278,6 +293,7 @@ def permitName (nameConstraint name : String) : Bool :=
     IPv6: 32-byte range, 16-byte addr). -/
 def ipAddrInRange (range addr : ByteArray) : Bool :=
   let addrLen := addr.size
+  (addrLen == 4 || addrLen == 16) &&
   range.size == 2 * addrLen &&
   (List.range addrLen).all fun i =>
     (range[i]! &&& range[i + addrLen]!) == (addr[i]! &&& range[i + addrLen]!)

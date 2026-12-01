@@ -17,7 +17,9 @@ import Verdict.Spec.Issue
 import Verdict.Spec.Validator
 import Verdict.Spec.PolicyCommon
 import Verdict.Spec.PolicyChrome
+import Verdict.Spec.PolicyChromeAcceptance
 import Verdict.Spec.PolicyFirefox
+import Verdict.Spec.PolicyFirefoxAcceptance
 import Verdict.Spec.PolicyOpenSSL
 import Verdict.Spec.PolicyStandard
 import Verdict.Spec.Convert

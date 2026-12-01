@@ -117,6 +117,14 @@
           ]
         },
         {
+          "name": "UnicodeLower",
+          "impl": "Verdict/Impl/UnicodeLower.lean",
+          "spec": null,
+          "note": "Unicode 16.0.0 lowercase tables for the pinned Verus toolchain.",
+          "apis": [],
+          "specs": []
+        },
+        {
           "name": "PolicyCommon",
           "impl": "Verdict/Impl/PolicyCommon.lean",
           "spec": "Verdict/Spec/PolicyCommon.lean",
@@ -166,6 +174,33 @@
           ]
         },
         {
+          "name": "PolicyChromeAcceptance",
+          "impl": null,
+          "spec": "Verdict/Spec/PolicyChromeAcceptance.lean",
+          "note": "Positive cases for the pinned Chrome policy APIs.",
+          "apis": [],
+          "specs": [
+            "spec_chrome_accept_leaf_wildcard",
+            "spec_chrome_accept_leaf_without_aia",
+            "spec_chrome_accept_leaf_without_eku",
+            "spec_chrome_accept_intermediate_without_key_usage",
+            "spec_chrome_accept_intermediate_not_before",
+            "spec_chrome_accept_intermediate_path_limit",
+            "spec_chrome_accept_root_without_key_usage",
+            "spec_chrome_accept_root_with_authority_key_id",
+            "spec_chrome_accept_root_within_scoped_domains",
+            "spec_chrome_accept_dns_constraints",
+            "spec_chrome_accept_directory_constraints",
+            "spec_chrome_accept_ipv6_constraints",
+            "spec_chrome_accept_issuer_normalized_case",
+            "spec_chrome_accept_issuer_without_aki",
+            "spec_chrome_accept_issuer_unicode_dn",
+            "spec_chrome_accept_direct_chain",
+            "spec_chrome_accept_chain_via_intermediate",
+            "spec_chrome_accept_chain_without_hostname"
+          ]
+        },
+        {
           "name": "PolicyFirefox",
           "impl": "Verdict/Impl/PolicyFirefox.lean",
           "spec": "Verdict/Spec/PolicyFirefox.lean",
@@ -183,6 +218,32 @@
             "spec_firefox_likely_issued_decompose",
             "spec_firefox_check_eku_leaf_none",
             "spec_firefox_check_key_usage_leaf_none"
+          ]
+        },
+        {
+          "name": "PolicyFirefoxAcceptance",
+          "impl": null,
+          "spec": "Verdict/Spec/PolicyFirefoxAcceptance.lean",
+          "apis": [],
+          "specs": [
+            "spec_firefox_accepts_leaf_mixed_case_san",
+            "spec_firefox_accepts_leaf_common_name",
+            "spec_firefox_accepts_leaf_ev_18_months",
+            "spec_firefox_accepts_intermediate_path_limit_zero",
+            "spec_firefox_accepts_intermediate_without_key_usage",
+            "spec_firefox_accepts_intermediate_rsa_2048",
+            "spec_firefox_accepts_root_depth_six",
+            "spec_firefox_accepts_root_without_path_limit",
+            "spec_firefox_accepts_root_restricted_to_leaf_domain",
+            "spec_firefox_accepts_name_constraints_singleton",
+            "spec_firefox_accepts_name_constraints_dns_subdomain",
+            "spec_firefox_accepts_name_constraints_directory_prefix",
+            "spec_firefox_accepts_issuer_without_aki",
+            "spec_firefox_accepts_issuer_key_id_without_serial",
+            "spec_firefox_accepts_issuer_serial_without_ski",
+            "spec_firefox_accepts_chain_direct_to_root",
+            "spec_firefox_accepts_chain_one_intermediate",
+            "spec_firefox_accepts_chain_without_hostname_task"
           ]
         },
         {
@@ -204,7 +265,28 @@
             "spec_openssl_likely_issued_decompose",
             "spec_openssl_check_cert_key_level_rsa",
             "spec_openssl_check_cert_time_valid",
-            "spec_openssl_check_san_none"
+            "spec_openssl_check_san_none",
+            "spec_openssl_leaf_accepts_legacy",
+            "spec_openssl_leaf_accepts_noncritical_san",
+            "spec_openssl_leaf_accepts_san_only",
+            "spec_openssl_intermediate_accepts_unbounded_path",
+            "spec_openssl_intermediate_accepts_zero_path_limit",
+            "spec_openssl_intermediate_accepts_delegated_issuer",
+            "spec_openssl_root_accepts_absent_aki",
+            "spec_openssl_root_accepts_unbounded_path",
+            "spec_openssl_root_accepts_delegated_issuer",
+            "spec_openssl_name_constraints_accepts_dns",
+            "spec_openssl_name_constraints_accepts_directory",
+            "spec_openssl_name_constraints_accepts_ipv4",
+            "spec_openssl_hostname_accepts_case_difference",
+            "spec_openssl_hostname_accepts_cn",
+            "spec_openssl_hostname_accepts_wildcard",
+            "spec_openssl_likely_issued_accepts_normalized_dn",
+            "spec_openssl_likely_issued_accepts_absent_aki",
+            "spec_openssl_likely_issued_accepts_absent_aki_serial",
+            "spec_openssl_chain_accepts_direct_root",
+            "spec_openssl_chain_accepts_delegated_issuer",
+            "spec_openssl_chain_accepts_optional_hostname"
           ]
         },
         {
