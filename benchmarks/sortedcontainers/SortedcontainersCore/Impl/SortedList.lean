@@ -247,16 +247,14 @@ def SortedContainers.SortedList.count (s0 : SortedContainers.SortedList α) (val
 -- Python raises ValueError if not found in [start, stop); Lean returns stop.
 def SortedContainers.SortedList.index (s0 : SortedContainers.SortedList α) (value : α) (start stop : Nat) : Nat :=
 -- !benchmark @start code def=sortedListIndex
-  let lo := bisectLeftGo s0 value 0 s0.length
-  if lo >= start && lo < stop && (s0[lo]? == some value)
-  then lo
-  else stop
+  let i := max start (bisectLeftGo s0 value 0 s0.length)
+  if i < stop && (s0[i]? == some value) then i else stop
 -- !benchmark @end code def=sortedListIndex
 
 -- !benchmark @start code_aux def=sortedListClear
 -- !benchmark @end code_aux def=sortedListClear
 
-def SortedContainers.SortedList.clear (_ : SortedContainers.SortedList α) : SortedContainers.SortedList α :=
+def SortedContainers.SortedList.clear (_s0 : SortedContainers.SortedList α) : SortedContainers.SortedList α :=
 -- !benchmark @start code def=sortedListClear
   []
 -- !benchmark @end code def=sortedListClear
@@ -418,10 +416,8 @@ def SortedContainers.SortedKeyList.count (s0 : SortedContainers.SortedKeyList α
 -- Python raises ValueError if not found in [start, stop); Lean returns stop.
 def SortedContainers.SortedKeyList.index (s0 : SortedContainers.SortedKeyList α) (value : α) (start stop : Nat) : Nat :=
 -- !benchmark @start code def=sortedKeyListIndex
-  let lo := bisectLeftGo s0 value 0 s0.length
-  if lo >= start && lo < stop && (s0[lo]? == some value)
-  then lo
-  else stop
+  let i := max start (bisectLeftGo s0 value 0 s0.length)
+  if i < stop && (s0[i]? == some value) then i else stop
 -- !benchmark @end code def=sortedKeyListIndex
 
 -- !benchmark @start code_aux def=sortedKeyListIrange
@@ -452,7 +448,7 @@ def SortedContainers.SortedKeyList.irange_key (s0 : SortedContainers.SortedKeyLi
 -- !benchmark @start code_aux def=sortedKeyListClear
 -- !benchmark @end code_aux def=sortedKeyListClear
 
-def SortedContainers.SortedKeyList.clear (_ : SortedContainers.SortedKeyList α) : SortedContainers.SortedList α :=
+def SortedContainers.SortedKeyList.clear (_s0 : SortedContainers.SortedKeyList α) : SortedContainers.SortedList α :=
 -- !benchmark @start code def=sortedKeyListClear
   []
 -- !benchmark @end code def=sortedKeyListClear

@@ -137,6 +137,7 @@ open SortedcontainersCore.Tests
 #guard B.sortedListIndex (B.sortedListMk [10, 20, 30]) 20 0 3 == 1
 #guard B.sortedListIndex (B.sortedListMk [10, 20, 30]) 99 0 3 == 3
 #guard B.sortedListIndex (B.sortedListMk [10, 20, 30]) 10 1 3 == 3
+#guard B.sortedListIndex (B.sortedListMk [1, 2, 2, 3]) 2 2 4 == 2
 
 -- sortedListClear
 #guard B.sortedListClear (B.sortedListMk [1, 2, 3]) == ([] : List Nat)
@@ -219,6 +220,7 @@ open SortedcontainersCore.Tests
 #guard B.sortedKeyListIndex (B.sortedKeyListMk [10, 20, 30]) 20 0 3 == 1
 #guard B.sortedKeyListIndex (B.sortedKeyListMk [10, 20, 30]) 99 0 3 == 3
 #guard B.sortedKeyListIndex (B.sortedKeyListMk [10, 20, 30]) 10 1 3 == 3
+#guard B.sortedKeyListIndex (B.sortedKeyListMk [1, 2, 2, 3]) 2 2 4 == 2
 
 -- sortedKeyListIrange
 #guard B.sortedKeyListIrange (B.sortedKeyListMk [1, 2, 3, 4, 5]) 2 4 true false == [2, 3, 4]

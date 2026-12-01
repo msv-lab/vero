@@ -246,3 +246,53 @@ def spec_sortedSet_intersection_contained (impl : RepoImpl) : Prop :=
       (impl.sortedcontainersCore.sortedSetIter
         (impl.sortedcontainersCore.sortedSetIntersection a b))
       (impl.sortedcontainersCore.sortedSetIter b)
+
+/-- Read the element at the zero-based position, using the model default outside the list. -/
+def spec_sortedSet_getitem_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (i : Nat),
+    impl.sortedcontainersCore.sortedSetGetitem xs i =
+      xs[i]?.getD default
+
+/-- Return the indexed value of a pop. The pure signature exposes only the value; out of bounds returns the default. -/
+def spec_sortedSet_pop_value (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (i : Nat),
+    impl.sortedcontainersCore.sortedSetPop xs i =
+      xs[i]?.getD default
+
+/-- Delete the element at the zero-based position, leaving an out-of-bounds input unchanged. -/
+def spec_sortedSet_delitem_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (i : Nat),
+    impl.sortedcontainersCore.sortedSetDelitem xs i =
+      xs.eraseIdx i
+
+/-- Clear all elements of the collection. -/
+def spec_sortedSet_clear_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedSetClear xs =
+      []
+
+/-- Copy every element in the same order. -/
+def spec_sortedSet_copy_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedSetCopy xs =
+      xs
+
+/-- Visit all elements in reverse sequence order. -/
+def spec_sortedSet_reversed_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedSetReversed xs =
+      xs.reverse
+
+/-- Report the size of the stored set. -/
+def spec_sortedSet_len_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedSetLen xs =
+      xs.length
+
+/-- Discard the matching value once, preserving every other element and its order. -/
+def spec_sortedSet_discard_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (x : Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedSetDiscard xs x =
+      let i := spec_helper_lowerRank xs x
+      if xs[i]? == some x then xs.eraseIdx i else xs

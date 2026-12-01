@@ -184,7 +184,9 @@ def Verdict.firefoxCheckAllNameConstraints : Verdict.FirefoxCheckAllNameConstrai
 
 def Verdict.firefoxLikelyIssued : Verdict.FirefoxLikelyIssuedSig :=
 -- !benchmark @start code def=firefoxLikelyIssued
-  sorry
+  fun issuer subject =>
+    Verdict.Policy.sameDN issuer.subject subject.issuer false &&
+      Verdict.Policy.checkAuthKeyId issuer subject
 -- !benchmark @end code def=firefoxLikelyIssued
 
 -- !benchmark @start code_aux def=firefoxValidChain

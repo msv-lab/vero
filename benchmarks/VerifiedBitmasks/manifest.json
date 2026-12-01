@@ -925,6 +925,69 @@
               "source_signature": "lemma lemma_BitwiseCompNotEqual(i: uint64, j: uint64)",
               "source_note": "Lean spec tracks the corresponding Dafny lemma contract.",
               "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseAdd_semantics",
+              "source_name": "BitwiseAdd",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseAdd:8611",
+              "source_signature": "function method BitwiseAdd(a: uint64, b:uint64) : uint64",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L245-L249",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseSub_semantics",
+              "source_name": "BitwiseSub",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseSub:8756",
+              "source_signature": "function method BitwiseSub(a: uint64, b:uint64) : uint64",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L251-L255",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseMul_semantics",
+              "source_name": "BitwiseMul",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseMul:8868",
+              "source_signature": "function method BitwiseMul(a: uint64, b:uint64) : uint64",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L257-L261",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseDiv_semantics",
+              "source_name": "BitwiseDiv",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseDiv:9013",
+              "source_signature": "function method BitwiseDiv(a: uint64, b:uint64) : uint64",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L262-L266",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseMod_semantics",
+              "source_name": "BitwiseMod",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseMod:9125",
+              "source_signature": "function method BitwiseMod(a: uint64, b:uint64) : uint64",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L268-L272",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseLeftShift_semantics",
+              "source_name": "BitwiseLeftShift",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseLeftShift:7912",
+              "source_signature": "function method {:opaque} BitwiseLeftShift(a: uint64, i: uint64) : (r: uint64)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L226-L232",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bitwiseRightShift_semantics",
+              "source_name": "BitwiseRightShift",
+              "source_file": "src/BitFields/MachineWords.i.dfy",
+              "source_id": "src/BitFields/MachineWords.i.dfy:BitwiseRightShift:8151",
+              "source_signature": "function method {:opaque} BitwiseRightShift(a: uint64, i: uint64) : (r: uint64)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L234-L240",
+              "equivalence_status": "translated"
             }
           ]
         },
@@ -1123,6 +1186,105 @@
               "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_split:3081",
               "source_signature": "function bitmask_split(A: T, i: nat) : (r:(T, T))",
               "source_note": "Lean spec encodes a contract clause of this Dafny interface item.",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_newZeros_semantics",
+              "source_name": "bitmask_new_zeros",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_new_zeros:2460",
+              "source_signature": "function bitmask_new_zeros(M: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L69-L77",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_newOnes_semantics",
+              "source_name": "bitmask_new_ones",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_new_ones:2636",
+              "source_signature": "function bitmask_new_ones(M: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L78-L87",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_popcnt_semantics",
+              "source_name": "bitmask_popcnt",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_popcnt:3798",
+              "source_signature": "function bitmask_popcnt(A: T) : (r: nat)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L124-L129",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_getBit_semantics",
+              "source_name": "bitmask_get_bit",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_get_bit:4113",
+              "source_signature": "function bitmask_get_bit(A: T, i: nat) : (r: bool)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L148-L153",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_setBit_semantics",
+              "source_name": "bitmask_set_bit",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_set_bit:4231",
+              "source_signature": "function bitmask_set_bit(A: T, i: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L154-L159",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_clearBit_semantics",
+              "source_name": "bitmask_clear_bit",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_clear_bit:4460",
+              "source_signature": "function bitmask_clear_bit(A: T, i: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L161-L166",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_toggleBit_semantics",
+              "source_name": "bitmask_toggle_bit",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_toggle_bit:4692",
+              "source_signature": "function bitmask_toggle_bit(A: T, i: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L168-L173",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_and_semantics",
+              "source_name": "bitmask_and",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_and:5588",
+              "source_signature": "function bitmask_and(A: T, B: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L218-L226",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_or_semantics",
+              "source_name": "bitmask_or",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_or:5799",
+              "source_signature": "function bitmask_or(A: T, B: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L227-L235",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_xor_semantics",
+              "source_name": "bitmask_xor",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_xor:6009",
+              "source_signature": "function bitmask_xor(A: T, B: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L236-L244",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bIF_not_semantics",
+              "source_name": "bitmask_not",
+              "source_file": "src/BitMask/Spec/BitmaskIF.s.dfy",
+              "source_id": "src/BitMask/Spec/BitmaskIF.s.dfy:bitmask_not:6220",
+              "source_signature": "function bitmask_not(A: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/Spec/BitmaskSpec.s.dfy#L245-L252",
               "equivalence_status": "translated"
             }
           ],
@@ -1635,7 +1797,116 @@
               "equivalence_status": "translated"
             }
           ],
-          "specs": [],
+          "specs": [
+            {
+              "name": "spec_bFC_newZeros_semantics",
+              "source_name": "bitmask_new_zeros",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_new_zeros:5168",
+              "source_signature": "function bitmask_new_zeros(M: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L136-L145",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_newOnes_semantics",
+              "source_name": "bitmask_new_ones",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_new_ones:5508",
+              "source_signature": "function bitmask_new_ones(M: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L147-L157",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_nbits_semantics",
+              "source_name": "bitmask_nbits",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_nbits:6032",
+              "source_signature": "function bitmask_nbits(A: T) : (r: nat)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L162-L167",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_popcnt_semantics",
+              "source_name": "bitmask_popcnt",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_popcnt:6427",
+              "source_signature": "function bitmask_popcnt(A: T) : (r: nat)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L168-L193",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_getBit_semantics",
+              "source_name": "bitmask_get_bit",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_get_bit:7396",
+              "source_signature": "function bitmask_get_bit(A: T, i: nat) : (r: bool)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L199-L205",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_setBit_semantics",
+              "source_name": "bitmask_set_bit",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_set_bit:7637",
+              "source_signature": "function bitmask_set_bit(A: T, i: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L206-L216",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_clearBit_semantics",
+              "source_name": "bitmask_clear_bit",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_clear_bit:7963",
+              "source_signature": "function bitmask_clear_bit(A: T, i: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L217-L227",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_toggleBit_semantics",
+              "source_name": "bitmask_toggle_bit",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_toggle_bit:8294",
+              "source_signature": "function bitmask_toggle_bit(A: T, i: nat) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L228-L238",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_and_semantics",
+              "source_name": "bitmask_and",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_and:9976",
+              "source_signature": "function bitmask_and(A: T, B: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L271-L280",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_or_semantics",
+              "source_name": "bitmask_or",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_or:10402",
+              "source_signature": "function bitmask_or(A: T, B: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L281-L290",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_xor_semantics",
+              "source_name": "bitmask_xor",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_xor:10825",
+              "source_signature": "function bitmask_xor(A: T, B: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L291-L300",
+              "equivalence_status": "translated"
+            },
+            {
+              "name": "spec_bFC_not_semantics",
+              "source_name": "bitmask_not",
+              "source_file": "src/BitMask/BitmaskFixedChunks.i.dfy",
+              "source_id": "src/BitMask/BitmaskFixedChunks.i.dfy:bitmask_not:11251",
+              "source_signature": "function bitmask_not(A: T) : (r: T)",
+              "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitMask/BitmaskFixedChunks.i.dfy#L301-L309",
+              "equivalence_status": "translated"
+            }
+          ],
           "spec_helpers": [
             {
               "name": "BFC_T",

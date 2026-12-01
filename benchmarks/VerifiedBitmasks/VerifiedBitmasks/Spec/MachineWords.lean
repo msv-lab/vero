@@ -278,3 +278,33 @@ def spec_bitwise_demorgan_not_and (impl : RepoImpl) : Prop :=
 def spec_bitwise_comp_not_equal (impl : RepoImpl) : Prop :=
   ∀ (i j : UInt64), i ≠ j → i < BitFields.WORD_SIZE → j < BitFields.WORD_SIZE →
     impl.verifiedBitmasks.bitwiseAnd (impl.verifiedBitmasks.bitwiseComp (impl.verifiedBitmasks.bitwiseBit i)) (impl.verifiedBitmasks.bitwiseBit j) = impl.verifiedBitmasks.bitwiseBit j
+
+-- Independent semantic contracts for previously unobserved operations.
+
+/-- Add unsigned words when the sum fits in 64 bits. -/
+def spec_bitwiseAdd_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a b : UInt64), a.toNat + b.toNat < UInt64.size → (impl.verifiedBitmasks.bitwiseAdd a b).toNat = a.toNat + b.toNat
+
+/-- Subtract unsigned words when the subtrahend is at most the minuend. -/
+def spec_bitwiseSub_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a b : UInt64), b.toNat ≤ a.toNat → (impl.verifiedBitmasks.bitwiseSub a b).toNat = a.toNat - b.toNat
+
+/-- Multiply unsigned words when the product fits in 64 bits. -/
+def spec_bitwiseMul_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a b : UInt64), a.toNat * b.toNat < UInt64.size → (impl.verifiedBitmasks.bitwiseMul a b).toNat = a.toNat * b.toNat
+
+/-- Take the unsigned quotient with a nonzero divisor. -/
+def spec_bitwiseDiv_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a b : UInt64), b ≠ 0 → (impl.verifiedBitmasks.bitwiseDiv a b).toNat = a.toNat / b.toNat
+
+/-- Take the unsigned remainder with a nonzero divisor. -/
+def spec_bitwiseMod_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a b : UInt64), b ≠ 0 → (impl.verifiedBitmasks.bitwiseMod a b).toNat = a.toNat % b.toNat
+
+/-- Shift left with high bits discarded for an in-range shift count. -/
+def spec_bitwiseLeftShift_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a i : UInt64), i.toNat < 64 → (impl.verifiedBitmasks.bitwiseLeftShift a i).toNat = (a.toNat <<< i.toNat) % UInt64.size
+
+/-- Shift right with zero fill for an in-range shift count. -/
+def spec_bitwiseRightShift_semantics (impl : RepoImpl) : Prop :=
+  ∀ (a i : UInt64), i.toNat < 64 → (impl.verifiedBitmasks.bitwiseRightShift a i).toNat = a.toNat >>> i.toNat

@@ -5,3 +5,5 @@ Dated log of notable changes and decisions. Newest entry on top.
 ## 2026-12-02
 
 - Registered an independent specification for Json number serialization. It records the pinned Dafny format and makes coefficient and exponent errors observable in both grading modes.
+- Specified previously unobserved behavior in VerifiedBitmasks, sortedcontainers, and Huffman. Preserve the proof-bearing Huffman signatures and exercise duplicate indices across sorted search windows.
+- Restored Verdict reference implementations for hexadecimal encoding and exact Firefox issuer matching from the pinned source behavior.
