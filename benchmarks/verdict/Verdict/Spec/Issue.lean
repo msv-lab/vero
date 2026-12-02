@@ -3,7 +3,7 @@ import Verdict.Harness
 /-!
 # Verdict.Spec.Issue
 
-Specifications for `normalizeString` and `verifySignature`.
+Specifications for normalization, signature dispatch, and issuer checks.
 
 DO NOT MODIFY — this file is frozen curator-given content.
 -/
@@ -43,6 +43,27 @@ def spec_normalize_idempotent (impl : RepoImpl) : Prop :=
   ∀ (s : String),
     impl.verdict.normalizeString (impl.verdict.normalizeString s)
       = impl.verdict.normalizeString s
+
+open Verdict.SignatureOid in
+/-- The dispatcher succeeds exactly when a supported branch's backend accepts.
+    Mirrors `spec_verify_signature` from the pinned Verus `issue.rs`, with the
+    already serialized TBS bytes supplied by the abstract certificate. -/
+def spec_signature_dispatch (impl : RepoImpl) : Prop :=
+  ∀ (RsaKey : Type) (backend : Verdict.SignatureBackend RsaKey)
+      (issuer subject : Verdict.Certificate),
+    let key := issuer.cert.subjectKey
+    let alg := subject.sigAlg
+    let sig := subject.sig.bytes
+    let tbs := subject.cert.serialized
+    impl.verdict.verifySignatureWith backend issuer subject = true ↔
+      (((key.alg = rsaEncryption ∨ key.alg = { rsaEncryption with params := [] }) ∧
+        (alg.oid = rsaSha224 ∨ alg.oid = rsaSha256 ∨ alg.oid = rsaSha384 ∨ alg.oid = rsaSha512)) ∧
+        ∃ loaded, backend.loadRsaKey key.pubKey.bytes = some loaded ∧
+          backend.verifyRsa alg loaded sig tbs = true) ∨
+      ((key.alg = ecP256 ∧ (alg.oid = ecSha256 ∨ alg.oid = ecSha384 ∨ alg.oid = ecSha512)) ∧
+        backend.verifyP256 alg key.pubKey.bytes sig tbs = true) ∨
+      ((key.alg = ecP384 ∧ (alg.oid = ecSha256 ∨ alg.oid = ecSha384)) ∧
+        backend.verifyP384 alg key.pubKey.bytes sig tbs = true)
 
 /-- `issuedByRaw` requires `verifySignature` to succeed. -/
 def spec_issued_by_raw_needs_signature (impl : RepoImpl) : Prop :=

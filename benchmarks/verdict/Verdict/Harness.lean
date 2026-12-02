@@ -23,7 +23,7 @@ def canonical : RepoImpl where
     decodeBase64        := Verdict.decodeBase64
     parseX509Base64     := Verdict.parseX509Base64
     normalizeString     := Verdict.normalizeString
-    verifySignature     := Verdict.verifySignature
+    verifySignatureWith := Verdict.verifySignatureWith
     issuedByRaw         := Verdict.issuedByRaw
     isSimplePath        := Verdict.isSimplePath
     pathInBounds        := Verdict.pathInBounds

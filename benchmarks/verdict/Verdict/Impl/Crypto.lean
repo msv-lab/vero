@@ -37,13 +37,12 @@ These stand in for the external opaque types used by the verifier. -/
     match easily. -/
 abbrev Bytes := List UInt8
 
-/-- Abstract X.509 algorithm identifier (OID + params, decoded from
-    DER). In Verus: `SpecAlgorithmIdentifier`. Body withheld; callers
-    treat it as opaque and compare them via `=`. -/
+/-- X.509 algorithm identifier in the abstract parser model.
+    `oid` contains the DER OBJECT IDENTIFIER value octets. -/
 structure AlgorithmId where
   oid : Bytes
-  /-- Serialized params blob. Empty when the algorithm has no
-      parameters. -/
+  /-- The complete DER parameter value, including its tag and length.
+      Empty when parameters are absent. -/
   params : Bytes
   deriving DecidableEq, Inhabited
 
@@ -64,7 +63,7 @@ end Verdict
 
 namespace Verdict
 
-/-- Load an RSA public key from raw `SubjectPublicKeyInfo` bytes.
+/-- Load an RSA public key from the payload of the public-key BIT STRING.
     External: AWS-LC / libcrux. `none` iff the key blob is malformed. -/
 opaque pkcs1V15LoadPubKey : Bytes → Option RsaPublicKey
 

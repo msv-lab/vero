@@ -2290,8 +2290,8 @@
               "type": "(A : Type) \u2192 (f : A \u2192 Nat) \u2192 (l : List (BTree A)) \u2192 l \u2260 [] \u2192 {t : BTree A // cover_min A f l t}",
               "source_id": "Build.v:build_fun:10923",
               "role": "requires_human_review",
-              "disposition": "axiomatized",
-              "opaque": true
+              "disposition": "scored",
+              "opaque": false
             },
             {
               "name": "buildf",
@@ -2299,17 +2299,17 @@
               "type": "(A : Type) \u2192 (f : A \u2192 Nat) \u2192 (l : List (BTree A)) \u2192 l \u2260 [] \u2192 {t : BTree A // build f l t}",
               "source_id": "Build.v:buildf:5787",
               "role": "requires_human_review",
-              "disposition": "axiomatized",
-              "opaque": true
+              "disposition": "scored",
+              "opaque": false
             },
             {
               "name": "obuildf",
               "sig": "ObuildfSig",
-              "type": "(A : Type) \u2192 (f : A \u2192 Nat) \u2192 (l : List (BTree A)) \u2192 l \u2260 [] \u2192 ordered (fun x y => Huffman.sum_leaves A f x \u2264 Huffman.sum_leaves A f y) l \u2192 {t : BTree A // build f l t}",
+              "type": "(A : Type) \u2192 (f : A \u2192 Nat) \u2192 (l : List (BTree A)) \u2192 l \u2260 [] \u2192 ordered (sum_order f) l \u2192 {t : BTree A // build f l t}",
               "source_id": "Build.v:obuildf:4596",
               "role": "requires_human_review",
-              "disposition": "axiomatized",
-              "opaque": true
+              "disposition": "scored",
+              "opaque": false
             }
           ],
           "specs": [
@@ -2349,6 +2349,62 @@
               "spec_helpers_referenced": [
                 "BTree",
                 "build"
+              ]
+            },
+            {
+              "name": "spec_buildf_stable_merge",
+              "source_id": "Build.v:buildf:5787",
+              "source_theorem": "buildf",
+              "role": "scored_api",
+              "disposition": "scored",
+              "semantic_bridge_required": [],
+              "equivalence_status": "equivalent",
+              "curator_intended_truth": "prove",
+              "nl_description": "Build the exact tree obtained by stably sorting by leaf weight and merging the two lightest trees.",
+              "apis_referenced": [
+                "buildf"
+              ],
+              "spec_helpers_referenced": [
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.sort",
+                "HuffmanBuildModel.insertBeforeEqual"
+              ]
+            },
+            {
+              "name": "spec_obuildf_ordered_merge",
+              "source_id": "Build.v:obuildf:4596",
+              "source_theorem": "obuildf",
+              "role": "scored_api",
+              "disposition": "scored",
+              "semantic_bridge_required": [],
+              "equivalence_status": "equivalent",
+              "curator_intended_truth": "prove",
+              "nl_description": "Merge the first two trees in order and insert the merged tree before existing trees with the same weight.",
+              "apis_referenced": [
+                "obuildf"
+              ],
+              "spec_helpers_referenced": [
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.insertBeforeEqual"
+              ]
+            },
+            {
+              "name": "spec_build_fun_stable_merge",
+              "source_id": "Build.v:build_fun:10923",
+              "source_theorem": "build_fun",
+              "role": "scored_api",
+              "disposition": "scored",
+              "semantic_bridge_required": [],
+              "equivalence_status": "equivalent",
+              "curator_intended_truth": "prove",
+              "nl_description": "Return the exact tree selected by the stable Huffman construction, with its minimum-cover certificate.",
+              "apis_referenced": [
+                "build_fun"
+              ],
+              "spec_helpers_referenced": [
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.sort",
+                "HuffmanBuildModel.insertBeforeEqual"
               ]
             }
           ],
@@ -4772,11 +4828,11 @@
             {
               "name": "huffman",
               "sig": "HuffmanSig",
-              "type": "(A : Type) \u2192 [DecidableEq A] \u2192 (empty : A) \u2192 (m : List A) \u2192 {c : Code A // unique_prefix c \u2227 in_alphabet m c \u2227 \u2200 c1 : Code A, unique_prefix c1 \u2192 in_alphabet m c1 \u2192 Huffman.weight A m c \u2264 Huffman.weight A m c1}",
+              "type": "(A : Type) \u2192 [DecidableEq A] \u2192 (empty : A) \u2192 (m : List A) \u2192 {c : Code A // unique_prefix c \u2227 in_alphabet m c \u2227 \u2200 d : Code A, unique_prefix d \u2192 in_alphabet m d \u2192 HuffmanCodeMeasure.NoMoreThan m c d}",
               "source_id": "Huffman.v:huffman:13046",
               "role": "requires_human_review",
-              "disposition": "axiomatized",
-              "opaque": true
+              "disposition": "scored",
+              "opaque": false
             }
           ],
           "specs": [
@@ -4808,6 +4864,27 @@
                 "cover_min",
                 "in_alphabet",
                 "unique_prefix"
+              ]
+            },
+            {
+              "name": "spec_huffman_stable_code",
+              "source_id": "Huffman.v:huffman:13046",
+              "source_theorem": "huffman",
+              "role": "scored_api",
+              "disposition": "scored",
+              "semantic_bridge_required": [],
+              "equivalence_status": "stronger",
+              "curator_intended_truth": "prove",
+              "nl_description": "Return the exact prefix table from the stable frequency order, ordered greedy merges, and left false/right true paths. An empty message yields the empty table. A message containing only one distinct symbol yields one entry with an empty path.",
+              "source_note": "The Rocq definition assumes that the frequency list has length greater than one. The Lean contract preserves the exact table on that domain and specifies the zero- and one-symbol cases of the total Lean API.",
+              "apis_referenced": [
+                "huffman"
+              ],
+              "spec_helpers_referenced": [
+                "HuffmanSourceModel.code",
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.sort",
+                "HuffmanBuildModel.insertBeforeEqual"
               ]
             }
           ],
@@ -4850,26 +4927,10 @@
     }
   ],
   "trusted_axioms": [
-    "Huffman.build_fun_witness",
-    "Huffman.buildf_witness",
-    "Huffman.huffman_witness",
-    "Huffman.obuildf_witness",
     "huffman_aux",
     "huffman_aux_F"
   ],
   "trusted_axiom_sources": {
-    "Huffman.build_fun_witness": {
-      "source": "Build.v:build_fun",
-      "reason": "proof-bearing Program Definition preserved as requires_human_review"
-    },
-    "Huffman.buildf_witness": {
-      "source": "Build.v:buildf",
-      "reason": "proof-bearing construction preserved as requires_human_review"
-    },
-    "Huffman.obuildf_witness": {
-      "source": "Build.v:obuildf",
-      "reason": "proof-bearing ordered construction preserved as requires_human_review"
-    },
     "huffman_aux_F": {
       "source": "Huffman.v:huffman_aux_F",
       "reason": "proof-bearing recursive Program Definition preserved as requires_human_review"
@@ -4877,10 +4938,6 @@
     "huffman_aux": {
       "source": "Huffman.v:huffman_aux",
       "reason": "proof-bearing recursive construction preserved as requires_human_review"
-    },
-    "Huffman.huffman_witness": {
-      "source": "Huffman.v:huffman",
-      "reason": "proof-bearing top-level API preserved as requires_human_review"
     }
   }
 }

@@ -1,4 +1,5 @@
 import Verdict.Impl.PolicyCommon
+import Verdict.Impl.UnicodeLower
 
 -- !benchmark @start imports
 -- !benchmark @end imports
@@ -141,6 +142,134 @@ abbrev OpensslValidChainSig :=
 end Verdict
 
 -- !benchmark @start global_aux
+namespace Verdict.Policy.OpenSSL
+
+private def checkAuthSubjectKeyId (cert : AbstractCertificate) (isRoot isLeaf : Bool) : Bool :=
+  !(cert.extAuthorityKeyId.any fun aki => aki.critical == some true) &&
+  !(cert.extSubjectKeyId.any fun ski => ski.critical == some true) &&
+  if cert.version ≥ 2 then
+    (isRoot || cert.extAuthorityKeyId.any (·.keyId.isSome)) &&
+    (isLeaf || cert.extSubjectKeyId.isSome)
+  else
+    cert.allExts.isNone && cert.extAuthorityKeyId.isNone && cert.extSubjectKeyId.isNone &&
+    cert.extExtendedKeyUsage.isNone && cert.extBasicConstraints.isNone &&
+    cert.extKeyUsage.isNone && cert.extSubjectAltName.isNone && cert.extNameConstraints.isNone &&
+    cert.extCertPolicies.isNone && cert.extAuthorityInfoAccess.isNone
+
+private def checkPurpose (cert : AbstractCertificate) (isLeaf : Bool) : Bool :=
+  (cert.extExtendedKeyUsage.all fun eku => eku.usages.contains .serverAuth) &&
+  if isLeaf then
+    cert.extKeyUsage.all fun ku => ku.digitalSignature || ku.keyEncipherment || ku.keyAgreement
+  else
+    checkCa cert == 1
+
+private def checkUnhandledExtensions (cert : AbstractCertificate) : Bool :=
+  let handled := [
+    "2.16.840.1.113730.1.1", -- NetscapeCertType
+    "2.5.29.15", -- KeyUsage
+    "2.5.29.17", -- SubjectAltName
+    "2.5.29.19", -- BasicConstraints
+    "2.5.29.32", -- CertificatePolicies
+    "2.5.29.31", -- CRLDistributionPoints
+    "2.5.29.37", -- ExtendedKeyUsage
+    "1.3.6.1.5.5.7.48.1.5", -- OCSPNoCheck
+    "2.5.29.36", -- PolicyConstraints
+    "1.3.6.1.5.5.7.1.14", -- ProxyCertInfo
+    "2.5.29.30", -- NameConstraints
+    "2.5.29.33", -- PolicyMappings
+    "2.5.29.54" -- InhibitAnyPolicy
+  ]
+  cert.allExts.all fun exts => exts.all fun ext =>
+    ext.critical != some true || handled.contains ext.oid
+
+private def checkEmptySubject (cert : AbstractCertificate) : Bool :=
+  !cert.subject.rdns.isEmpty ||
+    ((cert.extSubjectAltName.any fun san => !san.names.isEmpty && san.critical == some true) &&
+      (cert.extBasicConstraints.all fun bc => !bc.isCA) &&
+      (cert.extKeyUsage.all fun ku => !ku.keyCertSign))
+
+private def validCertCommon (task : PolicyTask) (cert : AbstractCertificate)
+    (isLeaf isRoot : Bool) (depth : Nat) : Bool :=
+  checkCertKeyLevel cert &&
+  checkCertTime cert task.now &&
+  checkBasicConstraints cert &&
+  checkKeyUsage cert &&
+  (if isLeaf then checkCa cert != 2 else checkCa cert == 1) &&
+  !cert.issuer.rdns.isEmpty &&
+  checkEmptySubject cert &&
+  checkSan cert &&
+  cert.sigAlgInner.bytes == cert.sigAlgOuter.bytes &&
+  checkPurpose cert isLeaf &&
+  checkAuthSubjectKeyId cert isRoot isLeaf &&
+  (cert.extBasicConstraints.all fun bc => bc.pathLen.all fun pathLen =>
+    pathLen ≥ (if isLeaf then 0 else Int.ofNat depth)) &&
+  checkUnhandledExtensions cert &&
+  checkDuplicateExts cert
+
+private def sanHasDns (cert : AbstractCertificate) : Bool :=
+  cert.extSubjectAltName.any fun san => san.names.any fun
+    | .dnsName _ => true
+    | _ => false
+
+private def commonNames (cert : AbstractCertificate) : List String :=
+  cert.subject.rdns.flatMap fun rdn => rdn.filterMap fun attr =>
+    if attr.oid == "2.5.4.3" then some attr.value else none
+
+private def matchDnsName (pattern name : String) : Bool :=
+  pattern.isEmpty ||
+  (name.length > pattern.length &&
+    (pattern.startsWith "." || name.toList[name.length - pattern.length - 1]? == some '.') &&
+    name.endsWith pattern) ||
+  (name.length == pattern.length && UnicodeLower.stringLower pattern == UnicodeLower.stringLower name)
+
+private def isGeneralSubtreeOf (constraint name : GeneralName) : Bool :=
+  match constraint, name with
+  | .dnsName pattern, .dnsName dns => matchDnsName pattern dns
+  | .directoryName directory, .directoryName subject => isSubtreeOf directory subject true
+  | .ipAddr range, .ipAddr addr => ipAddrInRange range addr
+  | _, _ => false
+
+private def matchesNameConstraints (nc : NameConstraints) (name : GeneralName) : Bool :=
+  match name with
+  | .otherName => false
+  | _ =>
+    let hasConstraint := match name with
+      | .dnsName _ => nc.permitted.any fun
+        | .dnsName _ => true
+        | _ => false
+      | .directoryName _ => nc.permitted.any fun
+        | .directoryName _ => true
+        | _ => false
+      | .ipAddr _ => nc.permitted.any fun
+        | .ipAddr _ => true
+        | _ => false
+      | _ => false
+    (!hasConstraint || nc.permitted.any (isGeneralSubtreeOf · name)) &&
+    !(nc.excluded.any (isGeneralSubtreeOf · name))
+
+private def checkNameConstraints (nc : NameConstraints) (cert : AbstractCertificate)
+    (isLeaf : Bool) : Bool :=
+  let nameCount := cert.subject.rdns.length + (cert.extSubjectAltName.map (·.names.length)).getD 0
+  let constraintCount := nc.permitted.length + nc.excluded.length
+  (nameCount == 0 || constraintCount ≤ 1048576 / nameCount) &&
+  matchesNameConstraints nc (.directoryName cert.subject) &&
+  (cert.extSubjectAltName.all fun san => san.names.all (matchesNameConstraints nc)) &&
+  (!isLeaf || sanHasDns cert || (commonNames cert).all fun cn =>
+    matchesNameConstraints nc (.dnsName cn))
+
+private def checkIssuerConstraints (subordinates : List (AbstractCertificate × Bool)) :
+    List AbstractCertificate → Bool
+  | [] => true
+  | issuer :: rest =>
+    (issuer.extNameConstraints.all fun nc => subordinates.all fun (cert, isLeaf) =>
+      sameDN cert.subject cert.issuer true || checkNameConstraints nc cert isLeaf) &&
+    checkIssuerConstraints ((issuer, false) :: subordinates) rest
+
+private def matchesHostname (hostname pattern : String) : Bool :=
+  (!pattern.startsWith "*." || (pattern.toList.drop 2).contains '.') &&
+  matchName (UnicodeLower.stringLower pattern) hostname
+
+end Verdict.Policy.OpenSSL
 -- !benchmark @end global_aux
 
 /-! ## § 3  OpenSSL Per-Certificate Verification (LLM Implements) -/
@@ -150,7 +279,7 @@ end Verdict
 
 def Verdict.opensslValidLeaf : Verdict.OpensslValidLeafSig :=
 -- !benchmark @start code def=opensslValidLeaf
-  sorry
+  fun task cert => Verdict.Policy.OpenSSL.validCertCommon task cert true false 0
 -- !benchmark @end code def=opensslValidLeaf
 
 -- !benchmark @start code_aux def=opensslValidIntermediate
@@ -158,7 +287,7 @@ def Verdict.opensslValidLeaf : Verdict.OpensslValidLeafSig :=
 
 def Verdict.opensslValidIntermediate : Verdict.OpensslValidIntermediateSig :=
 -- !benchmark @start code def=opensslValidIntermediate
-  sorry
+  fun task cert depth => Verdict.Policy.OpenSSL.validCertCommon task cert false false depth
 -- !benchmark @end code def=opensslValidIntermediate
 
 -- !benchmark @start code_aux def=opensslValidRoot
@@ -166,7 +295,7 @@ def Verdict.opensslValidIntermediate : Verdict.OpensslValidIntermediateSig :=
 
 def Verdict.opensslValidRoot : Verdict.OpensslValidRootSig :=
 -- !benchmark @start code def=opensslValidRoot
-  sorry
+  fun task cert depth => Verdict.Policy.OpenSSL.validCertCommon task cert false true depth
 -- !benchmark @end code def=opensslValidRoot
 
 -- !benchmark @start code_aux def=opensslCheckNameConstraints
@@ -174,7 +303,9 @@ def Verdict.opensslValidRoot : Verdict.OpensslValidRootSig :=
 
 def Verdict.opensslCheckNameConstraints : Verdict.OpensslCheckNameConstraintsSig :=
 -- !benchmark @start code def=opensslCheckNameConstraints
-  sorry
+  fun chain => match chain with
+    | [] => true
+    | leaf :: issuers => Verdict.Policy.OpenSSL.checkIssuerConstraints [(leaf, true)] issuers
 -- !benchmark @end code def=opensslCheckNameConstraints
 
 -- !benchmark @start code_aux def=opensslCheckHostname
@@ -182,7 +313,13 @@ def Verdict.opensslCheckNameConstraints : Verdict.OpensslCheckNameConstraintsSig
 
 def Verdict.opensslCheckHostname : Verdict.OpensslCheckHostnameSig :=
 -- !benchmark @start code def=opensslCheckHostname
-  sorry
+  fun cert hostname =>
+    let hostname := Verdict.UnicodeLower.stringLower hostname
+    let matchesHost := Verdict.Policy.OpenSSL.matchesHostname hostname
+    (cert.extSubjectAltName.any fun san => san.names.any fun
+      | .dnsName dns => matchesHost dns
+      | _ => false) ||
+    (!Verdict.Policy.OpenSSL.sanHasDns cert && (Verdict.Policy.OpenSSL.commonNames cert).any matchesHost)
 -- !benchmark @end code def=opensslCheckHostname
 
 /-! ## § 4  OpenSSL Policy Composition (LLM Implements) -/
@@ -192,7 +329,9 @@ def Verdict.opensslCheckHostname : Verdict.OpensslCheckHostnameSig :=
 
 def Verdict.opensslLikelyIssued : Verdict.OpensslLikelyIssuedSig :=
 -- !benchmark @start code def=opensslLikelyIssued
-  sorry
+  fun issuer subject =>
+    Verdict.Policy.sameDN issuer.subject subject.issuer true &&
+    Verdict.Policy.checkAuthKeyId issuer subject
 -- !benchmark @end code def=opensslLikelyIssued
 
 -- !benchmark @start code_aux def=opensslValidChain
@@ -200,5 +339,15 @@ def Verdict.opensslLikelyIssued : Verdict.OpensslLikelyIssuedSig :=
 
 def Verdict.opensslValidChain : Verdict.OpensslValidChainSig :=
 -- !benchmark @start code def=opensslValidChain
-  sorry
+  fun chain task => match chain with
+    | [] => false
+    | leaf :: issuers => match issuers.getLast? with
+      | none => false
+      | some root =>
+        Verdict.opensslValidLeaf task leaf &&
+        (issuers.dropLast.zipIdx.all fun (cert, depth) =>
+          Verdict.opensslValidIntermediate task cert depth) &&
+        Verdict.opensslValidRoot task root (issuers.length - 1) &&
+        Verdict.opensslCheckNameConstraints chain &&
+        (task.hostname.all (Verdict.opensslCheckHostname leaf))
 -- !benchmark @end code def=opensslValidChain

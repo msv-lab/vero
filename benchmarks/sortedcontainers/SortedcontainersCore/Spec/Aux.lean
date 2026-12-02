@@ -22,3 +22,11 @@ def spec_helper_containsAll {α : Type} (xs ys : List α) : Prop :=
 def spec_helper_countNat (x : Nat) : List Nat → Nat
   | [] => 0
   | y :: ys => (if x == y then 1 else 0) + spec_helper_countNat x ys
+
+/-- The position of the first value at least x in a sorted list. -/
+def spec_helper_lowerRank (xs : List Nat) (x : Nat) : Nat :=
+  xs.findIdx (fun y => decide (x ≤ y))
+
+/-- The position of the first value greater than x in a sorted list. -/
+def spec_helper_upperRank (xs : List Nat) (x : Nat) : Nat :=
+  xs.findIdx (fun y => decide (x < y))

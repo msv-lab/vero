@@ -17,7 +17,7 @@ unchanged, and the validity bounds map over directly.
 `impl` parameter is therefore ignored (`_impl`).
 
 Note on types: the parser-layer `AlgorithmId.oid` is `Bytes`
-(`List UInt8`, the raw OID DER-encoded bytes) whereas the
+(`List UInt8`, the OID's DER value octets) whereas the
 policy-layer `SignatureAlgorithm.id` is `String`. In Verus both
 sides are `SpecString`, so the preservation fact is stated as
 identity. In Lean we express the byte-to-string correspondence via

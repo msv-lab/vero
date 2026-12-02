@@ -2,6 +2,7 @@ import Verdict.Impl.PolicyCommon
 import Verdict.Impl.PolicyChrome
 
 -- !benchmark @start imports
+import Verdict.Impl.UnicodeLower
 -- !benchmark @end imports
 
 /-!
@@ -141,16 +142,95 @@ abbrev FirefoxValidChainSig :=
 end Verdict
 
 -- !benchmark @start global_aux
+open Verdict.Policy
+
+private def firefoxValidPki (cert : AbstractCertificate) : Bool :=
+  match cert.subjectKey with
+  | .rsa modLength => modLength ≥ 2048
+  | .dsa _ _ _ => false
+  | .other => true
+
+private def firefoxSignatureAllowed (cert : AbstractCertificate) : Bool :=
+  ["1.2.840.10045.4.3.2", "1.2.840.10045.4.3.3", "1.2.840.10045.4.3.4",
+    "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.12", "1.2.840.113549.1.1.13"].contains
+      cert.sigAlgInner.id
+
+private def firefoxNotInCrl (env : FirefoxPolicyEnv) (cert : AbstractCertificate) : Bool :=
+  !env.crl.contains cert.fingerprint
+
+private def firefoxExtensionsAllowed (cert : AbstractCertificate) : Bool :=
+  let supportedOids := ["2.5.29.9", "2.5.29.14", "2.5.29.15", "2.5.29.16", "2.5.29.17",
+    "2.5.29.18", "2.5.29.19", "2.5.29.30", "2.5.29.31", "2.5.29.32", "2.5.29.33",
+    "2.5.29.35", "2.5.29.36", "2.5.29.37", "1.3.6.1.5.5.7.1.1"]
+  checkDuplicateExtensions cert &&
+    cert.allExts.all (·.all fun ext => ext.critical != some true || supportedOids.contains ext.oid) &&
+    cert.extSubjectKeyId.all (·.critical != some true)
+
+private def firefoxInternationalValid (env : FirefoxPolicyEnv) (cert leaf : AbstractCertificate) :
+    Bool :=
+  let permitted (fingerprints domains : List String) (name : String) :=
+    !fingerprints.contains cert.fingerprint || domains.any (fun pattern => matchName pattern name)
+  leaf.extSubjectAltName.all fun san => san.names.all fun
+    | .dnsName name =>
+      permitted env.tubitakFingerprints env.tubitakDomains name &&
+      permitted env.anssiFingerprints env.anssiDomains name
+    | _ => true
+
+private def firefoxVerifyNonLeaf (env : FirefoxPolicyEnv) (task : PolicyTask)
+    (cert leaf : AbstractCertificate) (depth : Nat) : Bool :=
+  match cert.extBasicConstraints with
+  | none => false
+  | some bc =>
+    firefoxInternationalValid env cert leaf &&
+      firefoxValidPki cert && depth ≤ 6 && bc.isCA &&
+      bc.pathLen.all (fun limit => (depth : Int) ≤ limit) &&
+      cert.sigAlgInner.bytes == cert.sigAlgOuter.bytes &&
+      cert.notBefore ≤ task.now && task.now ≤ cert.notAfter &&
+      Firefox.checkKeyUsageIntermediate cert &&
+      cert.extAuthorityKeyId.all (·.critical != some true) &&
+      !cert.subject.rdns.isEmpty && firefoxExtensionsAllowed cert
 -- !benchmark @end global_aux
 
 /-! ## § 4  Firefox Per-Certificate Verification (LLM Implements) -/
 
 -- !benchmark @start code_aux def=firefoxCertVerifiedLeaf
+private def firefoxValidDnsName (name : String) : Bool :=
+  if name.toList.any (· == '*') then
+    name.length > 2 && name.startsWith "*." && !name.endsWith "." &&
+      (name.toList.drop 2).contains '.'
+  else
+    !name.isEmpty && !name.startsWith "." && !name.endsWith "."
+
+private def firefoxHostnameMatches (cert : AbstractCertificate) (hostname : String) : Bool :=
+  let domain := Verdict.UnicodeLower.stringLower hostname
+  match cert.extSubjectAltName with
+  | none =>
+    cert.subject.rdns.any (·.any fun attr =>
+      attr.oid == "2.5.4.3" && firefoxValidDnsName attr.value && matchName attr.value domain)
+  | some san =>
+    san.names.all (fun
+      | .dnsName name => firefoxValidDnsName name
+      | _ => true) &&
+    san.names.any fun
+      | .dnsName name => matchName (Verdict.UnicodeLower.stringLower name) domain
+      | _ => false
+
+private def firefoxLeafEkuAllowed (cert : AbstractCertificate) : Bool :=
+  Firefox.checkEkuLeaf cert && cert.extExtendedKeyUsage.all (·.usages.all fun
+    | .ocspSigning => false
+    | _ => true)
 -- !benchmark @end code_aux def=firefoxCertVerifiedLeaf
 
 def Verdict.firefoxCertVerifiedLeaf : Verdict.FirefoxCertVerifiedLeafSig :=
 -- !benchmark @start code def=firefoxCertVerifiedLeaf
-  sorry
+  fun env task cert ev =>
+    firefoxValidPki cert && task.hostname.all (firefoxHostnameMatches cert) &&
+      cert.extBasicConstraints.all (!·.isCA) &&
+      (!ev || (cert.notBefore ≤ cert.notAfter && cert.notAfter - cert.notBefore < 71712000)) &&
+      firefoxNotInCrl env cert && cert.sigAlgInner.bytes == cert.sigAlgOuter.bytes &&
+      cert.notBefore ≤ task.now && task.now ≤ cert.notAfter &&
+      firefoxSignatureAllowed cert && Firefox.checkKeyUsageLeaf cert &&
+      firefoxLeafEkuAllowed cert && firefoxExtensionsAllowed cert
 -- !benchmark @end code def=firefoxCertVerifiedLeaf
 
 -- !benchmark @start code_aux def=firefoxCertVerifiedIntermediate
@@ -158,7 +238,9 @@ def Verdict.firefoxCertVerifiedLeaf : Verdict.FirefoxCertVerifiedLeafSig :=
 
 def Verdict.firefoxCertVerifiedIntermediate : Verdict.FirefoxCertVerifiedIntermediateSig :=
 -- !benchmark @start code def=firefoxCertVerifiedIntermediate
-  sorry
+  fun env task cert leaf depth =>
+    firefoxVerifyNonLeaf env task cert leaf depth &&
+      firefoxNotInCrl env cert && firefoxSignatureAllowed cert && Firefox.checkEkuLeaf cert
 -- !benchmark @end code def=firefoxCertVerifiedIntermediate
 
 -- !benchmark @start code_aux def=firefoxCertVerifiedRoot
@@ -166,15 +248,73 @@ def Verdict.firefoxCertVerifiedIntermediate : Verdict.FirefoxCertVerifiedInterme
 
 def Verdict.firefoxCertVerifiedRoot : Verdict.FirefoxCertVerifiedRootSig :=
 -- !benchmark @start code def=firefoxCertVerifiedRoot
-  sorry
+  fun env task cert interm leaf depth =>
+    firefoxVerifyNonLeaf env task cert leaf depth &&
+      !(env.symantecRoots.contains cert.fingerprint &&
+        !env.symantecExceptions.contains interm.fingerprint && cert.notBefore < 1464739200)
 -- !benchmark @end code def=firefoxCertVerifiedRoot
 
 -- !benchmark @start code_aux def=firefoxCheckAllNameConstraints
+private def firefoxValidConstraintName : GeneralName → Bool
+  | .dnsName name => !name.isEmpty && !name.endsWith "." && !name.toList.any (· == '*')
+  | _ => true
+
+private def firefoxCheckMatchingConstraints (constraints : NameConstraints)
+    (check : GeneralName → Option Bool) : Bool :=
+  let permitted := constraints.permitted.filterMap check
+  (permitted.isEmpty || permitted.any id) &&
+    constraints.excluded.all (fun constraint => !(check constraint).getD false)
+
+private def firefoxCheckDnsConstraints (constraints : NameConstraints) (name : String) : Bool :=
+  firefoxCheckMatchingConstraints constraints fun
+    | .dnsName limit => some (permitName limit name)
+    | _ => none
+
+private def firefoxCheckDirectoryConstraints (constraints : NameConstraints)
+    (name : DistinguishedName) : Bool :=
+  firefoxCheckMatchingConstraints constraints fun
+    | .directoryName limit => some (isSubtreeOf limit name false)
+    | _ => none
+
+private def firefoxCheckIpConstraints (constraints : NameConstraints) (addr : ByteArray) : Bool :=
+  firefoxCheckMatchingConstraints constraints fun
+    | .ipAddr range => some (ipAddrInRange range addr)
+    | _ => none
+
+private def firefoxCheckSanConstraints (constraints : NameConstraints) : GeneralName → Bool
+  | .dnsName name => firefoxCheckDnsConstraints constraints name
+  | .directoryName name => firefoxCheckDirectoryConstraints constraints name
+  | .ipAddr addr => firefoxCheckIpConstraints constraints addr
+  | .otherName => false
+  | .unsupported => true
+
+private def firefoxCheckNameConstraints (issuer target : AbstractCertificate) (isLeaf : Bool) :
+    Bool :=
+  issuer.extNameConstraints.all fun constraints =>
+    constraints.permitted.all firefoxValidConstraintName &&
+      constraints.excluded.all firefoxValidConstraintName &&
+      (!constraints.permitted.isEmpty || !constraints.excluded.isEmpty) &&
+      firefoxCheckDirectoryConstraints constraints target.subject &&
+      match target.extSubjectAltName with
+      | some san => san.names.all (firefoxCheckSanConstraints constraints)
+      | none =>
+        !isLeaf || target.subject.rdns.all (·.all fun attr =>
+          attr.oid != "2.5.4.3" || firefoxCheckDnsConstraints constraints attr.value)
+
+private def firefoxCheckRemainingNameConstraints (leaf : AbstractCertificate) :
+    List AbstractCertificate → List AbstractCertificate → Bool
+  | _, [] => true
+  | previous, issuer :: rest =>
+    firefoxCheckNameConstraints issuer leaf true &&
+      previous.all (fun target => firefoxCheckNameConstraints issuer target false) &&
+      firefoxCheckRemainingNameConstraints leaf (issuer :: previous) rest
 -- !benchmark @end code_aux def=firefoxCheckAllNameConstraints
 
 def Verdict.firefoxCheckAllNameConstraints : Verdict.FirefoxCheckAllNameConstraintsSig :=
 -- !benchmark @start code def=firefoxCheckAllNameConstraints
-  sorry
+  fun chain => match chain with
+    | [] => false
+    | leaf :: rest => firefoxCheckRemainingNameConstraints leaf [] rest
 -- !benchmark @end code def=firefoxCheckAllNameConstraints
 
 /-! ## § 5  Firefox Policy Composition (LLM Implements) -/
@@ -184,13 +324,29 @@ def Verdict.firefoxCheckAllNameConstraints : Verdict.FirefoxCheckAllNameConstrai
 
 def Verdict.firefoxLikelyIssued : Verdict.FirefoxLikelyIssuedSig :=
 -- !benchmark @start code def=firefoxLikelyIssued
-  sorry
+  fun issuer subject =>
+    Verdict.Policy.sameDN issuer.subject subject.issuer false &&
+      Verdict.Policy.checkAuthKeyId issuer subject
 -- !benchmark @end code def=firefoxLikelyIssued
 
 -- !benchmark @start code_aux def=firefoxValidChain
+private def firefoxVerifyIssuers (env : FirefoxPolicyEnv) (task : PolicyTask)
+    (leaf : AbstractCertificate) : AbstractCertificate → Nat → List AbstractCertificate → Bool
+  | _, _, [] => false
+  | previous, depth, issuer :: rest =>
+    if rest.isEmpty then
+      Verdict.firefoxCertVerifiedRoot env task issuer previous leaf depth
+    else
+      Verdict.firefoxCertVerifiedIntermediate env task issuer leaf depth &&
+        firefoxVerifyIssuers env task leaf issuer (depth + 1) rest
 -- !benchmark @end code_aux def=firefoxValidChain
 
 def Verdict.firefoxValidChain : Verdict.FirefoxValidChainSig :=
 -- !benchmark @start code def=firefoxValidChain
-  sorry
+  fun env chain task => match chain with
+    | leaf :: issuer :: rest =>
+      Verdict.firefoxCertVerifiedLeaf env task leaf false &&
+        firefoxVerifyIssuers env task leaf leaf 0 (issuer :: rest) &&
+        Verdict.firefoxCheckAllNameConstraints chain
+    | _ => false
 -- !benchmark @end code def=firefoxValidChain

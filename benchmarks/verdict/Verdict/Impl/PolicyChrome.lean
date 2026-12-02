@@ -1,4 +1,5 @@
 import Verdict.Impl.PolicyCommon
+import Verdict.Impl.UnicodeLower
 
 -- !benchmark @start imports
 -- !benchmark @end imports
@@ -145,35 +146,35 @@ end Verdict.Policy.Chrome
 namespace Verdict
 
 /-- Verify a leaf certificate under Chrome policy.
-    Verus: `cert_verified_leaf` (chrome.rs ~350-400). -/
+    Verus: `cert_verified_leaf`. -/
 abbrev ChromeCertVerifiedLeafSig :=
   Verdict.Policy.ChromePolicyEnv → Verdict.Policy.PolicyTask →
     Verdict.Policy.AbstractCertificate → Verdict.Policy.AbstractCertificate → Bool
 
 /-- Verify an intermediate certificate under Chrome policy.
-    Verus: `cert_verified_intermediate` (chrome.rs ~400-450). -/
+    Verus: `cert_verified_intermediate`. -/
 abbrev ChromeCertVerifiedIntermediateSig :=
   Verdict.Policy.ChromePolicyEnv → Verdict.Policy.PolicyTask →
     Verdict.Policy.AbstractCertificate → Nat → Bool
 
 /-- Verify a root certificate under Chrome policy.
-    Verus: `cert_verified_root` (chrome.rs ~450-500). -/
+    Verus: `cert_verified_root`. -/
 abbrev ChromeCertVerifiedRootSig :=
   Verdict.Policy.ChromePolicyEnv → Verdict.Policy.PolicyTask →
     Verdict.Policy.AbstractCertificate → Verdict.Policy.AbstractCertificate → Nat → Bool
 
 /-- Check name constraints across the chain.
-    Verus: `check_all_name_constraints` (chrome.rs:571). -/
+    Verus: `check_all_name_constraints`. -/
 abbrev ChromeCheckAllNameConstraintsSig :=
   List Verdict.Policy.AbstractCertificate → Bool
 
-/-- Chrome `likely_issued`: DN match only, no AKI check.
-    Verus: `likely_issued` (chrome.rs:595). -/
+/-- Chrome `likely_issued`: compare the normalized issuer and subject DNs.
+    Verus: `likely_issued`. -/
 abbrev ChromeLikelyIssuedSig :=
   Verdict.Policy.AbstractCertificate → Verdict.Policy.AbstractCertificate → Bool
 
-/-- Chrome `valid_chain`: compose per-cert checks + name constraints.
-    Verus: `valid_chain` (chrome.rs:582). -/
+/-- Chrome `valid_chain`: validate a chain whose issuing relationships and
+    trust anchor are established by the caller. -/
 abbrev ChromeValidChainSig :=
   Verdict.Policy.ChromePolicyEnv → List Verdict.Policy.AbstractCertificate →
     Verdict.Policy.PolicyTask → Bool
@@ -181,6 +182,123 @@ abbrev ChromeValidChainSig :=
 end Verdict
 
 -- !benchmark @start global_aux
+
+namespace Verdict.Policy.Chrome
+
+private def cleanName (name : String) : String :=
+  let lower := Verdict.UnicodeLower.stringLower name
+  if lower.endsWith "." then
+    String.ofList (lower.toList.take (lower.length - 1))
+  else
+    lower
+
+private def validName (name : String) : Bool :=
+  if name.toList.any (· == '*') then
+    name.length > 2 && name.startsWith "*." && !name.endsWith "." &&
+      (name.toList.drop 2).contains '.'
+  else
+    !name.isEmpty && !name.endsWith "."
+
+private def matchSanDomain (env : ChromePolicyEnv) (cert : AbstractCertificate)
+    (hostname : String) : Bool :=
+  cert.extSubjectAltName.any fun san =>
+    let domain := Verdict.UnicodeLower.stringLower hostname
+    let hasPublicSuffix := env.publicSuffix.any (fun pattern => matchName pattern domain)
+    let valid := !san.names.isEmpty && san.names.all fun
+      | .dnsName name => validName (cleanName name)
+      | _ => true
+    valid && san.names.any fun
+      | .dnsName name =>
+        let cleaned := cleanName name
+        if hasPublicSuffix then cleaned == domain else matchName cleaned domain
+      | _ => false
+
+private def checkExtCritical (cert : AbstractCertificate) : Bool :=
+  cert.allExts.all (·.all (fun ext => ext.critical.getD true))
+
+private def checkUnhandledExtensions (cert : AbstractCertificate) : Bool :=
+  let supported := ["2.5.29.19", "2.5.29.15", "2.5.29.37", "2.5.29.30", "2.5.29.17",
+    "2.5.29.32", "2.5.29.33", "2.5.29.36", "2.5.29.54"]
+  cert.allExts.all (·.all (fun ext => !ext.critical.getD false || supported.contains ext.oid))
+
+private def checkAuthorityInfoAccess (cert : AbstractCertificate) : Bool :=
+  cert.extAuthorityInfoAccess.all (fun aia => !aia.critical.getD false)
+
+private def checkPathLength (cert : AbstractCertificate) (depth : Nat) : Bool :=
+  cert.extBasicConstraints.all (·.pathLen.all (fun limit => (depth : Int) ≤ limit))
+
+-- The version-2 check also discharges the unique-identifier version rule.
+private def certVerifiedNonLeaf (cert : AbstractCertificate) (depth : Nat) : Bool :=
+  cert.version == 2 &&
+    isValidPki cert &&
+    checkExtCritical cert &&
+    checkDuplicateExtensions cert &&
+    cert.sigAlgInner.bytes == cert.sigAlgOuter.bytes &&
+    checkPathLength cert depth &&
+    !cert.subject.rdns.isEmpty
+
+private def validDnsNameConstraint (entry : GeneralName) : Bool :=
+  match entry with
+  | .dnsName name =>
+    let cleaned := cleanName name
+    !cleaned.isEmpty && !cleaned.endsWith "." && !cleaned.toList.any (· == '*')
+  | _ => true
+
+private def checkNameType {α : Type} (constraints : NameConstraints)
+    (asName : GeneralName → Option α) (containsName : α → Bool) : Bool :=
+  let permitted := constraints.permitted.filterMap asName
+  let excluded := constraints.excluded.filterMap asName
+  (permitted.isEmpty || permitted.any containsName) && !excluded.any containsName
+
+private def checkDnsNameConstraints (constraints : NameConstraints) (name : String) : Bool :=
+  let cleaned := cleanName name
+  checkNameType constraints (fun
+    | .dnsName value => some value
+    | _ => none) (fun value => permitName value cleaned)
+
+private def checkDirectoryNameConstraints (constraints : NameConstraints)
+    (name : DistinguishedName) : Bool :=
+  checkNameType constraints (fun
+    | .directoryName value => some value
+    | _ => none) (fun value => isSubtreeOf value name true)
+
+private def checkIpAddrNameConstraints (constraints : NameConstraints)
+    (addr : ByteArray) : Bool :=
+  checkNameType constraints (fun
+    | .ipAddr value => some value
+    | _ => none) (fun value => ipAddrInRange value addr)
+
+private def checkNameConstraints (issuer target : AbstractCertificate) : Bool :=
+  issuer.extNameConstraints.all fun constraints =>
+    constraints.permitted.all validDnsNameConstraint &&
+    constraints.excluded.all validDnsNameConstraint &&
+    (!constraints.permitted.isEmpty || !constraints.excluded.isEmpty) &&
+    target.extSubjectAltName.all (fun san => san.names.all fun
+      | .dnsName name => checkDnsNameConstraints constraints (cleanName name)
+      | .directoryName name => checkDirectoryNameConstraints constraints name
+      | .ipAddr addr => checkIpAddrNameConstraints constraints addr
+      | .otherName => false
+      | .unsupported => true) &&
+    checkDirectoryNameConstraints constraints target.subject
+
+private def validRootFingerprint (env : ChromePolicyEnv) (task : PolicyTask)
+    (cert : AbstractCertificate) : Bool :=
+  task.hostname.all fun hostname =>
+    let domain := Verdict.UnicodeLower.stringLower hostname
+    (!env.indiaTrusted.contains cert.fingerprint ||
+      env.indiaDomains.any (fun pattern => matchName pattern domain)) &&
+    (!env.anssiTrusted.contains cert.fingerprint ||
+      env.anssiDomains.any (fun pattern => matchName pattern domain))
+
+private def isBadSymantecRoot (env : ChromePolicyEnv) (root rootChild : AbstractCertificate) :
+    Bool :=
+  env.symantecRoots.contains root.fingerprint &&
+    !env.symantecExceptions.contains rootChild.fingerprint
+
+end Verdict.Policy.Chrome
+
+open Verdict.Policy Verdict.Policy.Chrome
+
 -- !benchmark @end global_aux
 
 /-! ## § 4  Chrome Per-Certificate Verification (LLM Implements) -/
@@ -190,7 +308,23 @@ end Verdict
 
 def Verdict.chromeCertVerifiedLeaf : Verdict.ChromeCertVerifiedLeafSig :=
 -- !benchmark @start code def=chromeCertVerifiedLeaf
-  sorry
+  fun env task cert root =>
+    cert.version == 2 &&
+    isValidPki cert &&
+    cert.sigAlgInner.bytes == cert.sigAlgOuter.bytes &&
+    cert.notBefore ≤ task.now && task.now ≤ cert.notAfter &&
+    task.hostname.all (matchSanDomain env cert) &&
+    checkDuplicateExtensions cert &&
+    checkAuthorityInfoAccess cert &&
+    (!isKnownRoot env root || leafDurationValid cert) &&
+    (!cert.subject.rdns.isEmpty || cert.extSubjectAltName.any (·.critical == some true)) &&
+    notInCrl env cert &&
+    strongSignature cert.sigAlgInner.id &&
+    keyUsageValid cert &&
+    extendedKeyUsageValid cert &&
+    checkExtCritical cert &&
+    checkUnhandledExtensions cert &&
+    checkPathLength cert 0
 -- !benchmark @end code def=chromeCertVerifiedLeaf
 
 -- !benchmark @start code_aux def=chromeCertVerifiedIntermediate
@@ -198,7 +332,16 @@ def Verdict.chromeCertVerifiedLeaf : Verdict.ChromeCertVerifiedLeafSig :=
 
 def Verdict.chromeCertVerifiedIntermediate : Verdict.ChromeCertVerifiedIntermediateSig :=
 -- !benchmark @start code def=chromeCertVerifiedIntermediate
-  sorry
+  fun env task cert depth =>
+    certVerifiedNonLeaf cert depth &&
+    cert.extBasicConstraints.any (·.isCA) &&
+    cert.notBefore ≤ task.now && task.now ≤ cert.notAfter &&
+    checkAuthorityInfoAccess cert &&
+    notInCrl env cert &&
+    strongSignature cert.sigAlgInner.id &&
+    keyUsageValid cert &&
+    extendedKeyUsageValid cert &&
+    checkUnhandledExtensions cert
 -- !benchmark @end code def=chromeCertVerifiedIntermediate
 
 -- !benchmark @start code_aux def=chromeCertVerifiedRoot
@@ -206,7 +349,12 @@ def Verdict.chromeCertVerifiedIntermediate : Verdict.ChromeCertVerifiedIntermedi
 
 def Verdict.chromeCertVerifiedRoot : Verdict.ChromeCertVerifiedRootSig :=
 -- !benchmark @start code def=chromeCertVerifiedRoot
-  sorry
+  fun env task cert rootChild depth =>
+    certVerifiedNonLeaf cert depth &&
+    cert.extKeyUsage.all (·.keyCertSign) &&
+    cert.extAuthorityKeyId.all (fun aki => aki.issuer.isSome == aki.serial.isSome) &&
+    validRootFingerprint env task cert &&
+    !isBadSymantecRoot env cert rootChild
 -- !benchmark @end code def=chromeCertVerifiedRoot
 
 -- !benchmark @start code_aux def=chromeCheckAllNameConstraints
@@ -214,7 +362,11 @@ def Verdict.chromeCertVerifiedRoot : Verdict.ChromeCertVerifiedRootSig :=
 
 def Verdict.chromeCheckAllNameConstraints : Verdict.ChromeCheckAllNameConstraintsSig :=
 -- !benchmark @start code def=chromeCheckAllNameConstraints
-  sorry
+  fun chain =>
+    !chain.isEmpty && (List.range (chain.length - 2)).all fun depth =>
+      let index := depth + 1
+      let issuer := chain[index]!
+      (chain.take index).all (checkNameConstraints issuer)
 -- !benchmark @end code def=chromeCheckAllNameConstraints
 
 /-! ## § 5  Chrome Policy Composition (LLM Implements) -/
@@ -224,7 +376,7 @@ def Verdict.chromeCheckAllNameConstraints : Verdict.ChromeCheckAllNameConstraint
 
 def Verdict.chromeLikelyIssued : Verdict.ChromeLikelyIssuedSig :=
 -- !benchmark @start code def=chromeLikelyIssued
-  sorry
+  fun issuer subject => sameDN issuer.subject subject.issuer true
 -- !benchmark @end code def=chromeLikelyIssued
 
 -- !benchmark @start code_aux def=chromeValidChain
@@ -232,5 +384,13 @@ def Verdict.chromeLikelyIssued : Verdict.ChromeLikelyIssuedSig :=
 
 def Verdict.chromeValidChain : Verdict.ChromeValidChainSig :=
 -- !benchmark @start code def=chromeValidChain
-  sorry
+  fun env chain task =>
+    chain.length ≥ 2 &&
+      let root := chain[chain.length - 1]!
+      let rootDepth := chain.length - 2
+      Verdict.chromeCertVerifiedLeaf env task chain[0]! root &&
+      (List.range rootDepth).all (fun depth =>
+        Verdict.chromeCertVerifiedIntermediate env task chain[depth + 1]! depth) &&
+      Verdict.chromeCertVerifiedRoot env task root chain[rootDepth]! rootDepth &&
+      Verdict.chromeCheckAllNameConstraints chain
 -- !benchmark @end code def=chromeValidChain

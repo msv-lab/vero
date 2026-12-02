@@ -248,7 +248,9 @@
             "spec_sortedKeyList_add_then_contains",
             "spec_sortedKeyList_irangeKey_eq_irange",
             "spec_sortedKeyList_clear_is_nil",
-            "spec_sortedKeyList_copy_is_id"
+            "spec_sortedKeyList_copy_is_id",
+            "spec_helper_lowerRank",
+            "spec_helper_upperRank"
           ],
           "specs": [
             "spec_sortedList_mk_iter_sorted",
@@ -262,7 +264,24 @@
             "spec_sortedList_update_extend_law",
             "spec_sortedKeyList_matches_sortedList_core",
             "spec_sortedList_remove_eq_discard",
-            "spec_sortedKeyList_remove_eq_discard"
+            "spec_sortedKeyList_remove_eq_discard",
+            "spec_sortedList_getitem_exact",
+            "spec_sortedList_pop_value",
+            "spec_sortedList_delitem_exact",
+            "spec_sortedList_clear_exact",
+            "spec_sortedList_copy_exact",
+            "spec_sortedList_reversed_exact",
+            "spec_sortedList_islice_exact",
+            "spec_sortedKeyList_clear_exact",
+            "spec_sortedKeyList_copy_exact",
+            "spec_sortedList_index_exact",
+            "spec_sortedList_irange_exact",
+            "spec_sortedKeyList_index_exact",
+            "spec_sortedKeyList_irange_exact",
+            "spec_sortedKeyList_discard_exact",
+            "spec_sortedKeyList_add_exact",
+            "spec_sortedKeyList_count_exact",
+            "spec_sortedKeyList_update_exact"
           ]
         },
         {
@@ -392,7 +411,15 @@
             "spec_sortedSet_algebraic_self_laws",
             "spec_sortedSet_remove_eq_discard",
             "spec_sortedSet_union_contains_inputs",
-            "spec_sortedSet_intersection_contained"
+            "spec_sortedSet_intersection_contained",
+            "spec_sortedSet_getitem_exact",
+            "spec_sortedSet_pop_value",
+            "spec_sortedSet_delitem_exact",
+            "spec_sortedSet_clear_exact",
+            "spec_sortedSet_copy_exact",
+            "spec_sortedSet_reversed_exact",
+            "spec_sortedSet_len_exact",
+            "spec_sortedSet_discard_exact"
           ],
           "spec_helpers": [
             "spec_helper_sortedByOrd",
@@ -413,7 +440,8 @@
             "spec_sortedSet_copy_is_id",
             "spec_sortedSet_pop_eq_getitem",
             "spec_sortedSet_iter_eq_underlying",
-            "spec_sortedSet_reversed_eq_iterRev"
+            "spec_sortedSet_reversed_eq_iterRev",
+            "spec_helper_lowerRank"
           ]
         },
         {

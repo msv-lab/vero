@@ -378,3 +378,123 @@ def spec_sortedList_update_concrete (impl : RepoImpl) : Prop :=
   let s := impl.sortedcontainersCore.sortedListMk (α := Nat) [1, 3, 5]
   impl.sortedcontainersCore.sortedListUpdate s [4, 2] = [1, 2, 3, 4, 5] ∧
   impl.sortedcontainersCore.sortedListUpdate s [] = [1, 3, 5]
+
+/-- Read the element at the zero-based position, using the model default outside the list. -/
+def spec_sortedList_getitem_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (i : Nat),
+    impl.sortedcontainersCore.sortedListGetitem xs i =
+      xs[i]?.getD default
+
+/-- Return the indexed value of a pop. The pure signature exposes only the value; out of bounds returns the default. -/
+def spec_sortedList_pop_value (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (i : Nat),
+    impl.sortedcontainersCore.sortedListPop xs i =
+      xs[i]?.getD default
+
+/-- Delete the element at the zero-based position, leaving an out-of-bounds input unchanged. -/
+def spec_sortedList_delitem_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (i : Nat),
+    impl.sortedcontainersCore.sortedListDelitem xs i =
+      xs.eraseIdx i
+
+/-- Clear all elements of the collection. -/
+def spec_sortedList_clear_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedListClear xs =
+      []
+
+/-- Copy every element in the same order. -/
+def spec_sortedList_copy_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedListCopy xs =
+      xs
+
+/-- Visit all elements in reverse sequence order. -/
+def spec_sortedList_reversed_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedListReversed xs =
+      xs.reverse
+
+/-- Read the half-open positional slice, optionally in reverse order. -/
+def spec_sortedList_islice_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α) (start stop : Nat) (reverse : Bool),
+    impl.sortedcontainersCore.sortedListIslice xs start stop reverse =
+      if reverse then ((xs.take stop).drop start).reverse else (xs.take stop).drop start
+
+/-- Clear all elements of the collection. -/
+def spec_sortedKeyList_clear_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedKeyListClear xs =
+      []
+
+/-- Copy every element in the same order. -/
+def spec_sortedKeyList_copy_exact (impl : RepoImpl) : Prop :=
+  ∀ {α : Type} [Ord α] [BEq α] [Inhabited α] (xs : List α),
+    impl.sortedcontainersCore.sortedKeyListCopy xs =
+      xs
+
+/-- Return the first matching index in the half-open window, or the stop sentinel if none exists. -/
+def spec_sortedList_index_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (x start stop : Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedListIndex xs x start stop =
+      let i := max start (spec_helper_lowerRank xs x)
+      if i < stop && (xs[i]? == some x) then i else stop
+
+/-- Read the value range using the shared endpoint-inclusion flag, optionally in reverse order. -/
+def spec_sortedList_irange_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (minimum maximum : Nat) (inclusive reverse : Bool),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedListIrange xs minimum maximum inclusive reverse =
+      let lower := if inclusive then spec_helper_lowerRank xs minimum else spec_helper_upperRank xs minimum
+      let upper := if inclusive then spec_helper_upperRank xs maximum else spec_helper_lowerRank xs maximum
+      let values := (xs.take upper).drop lower
+      if reverse then values.reverse else values
+
+/-- Return the first matching index in the half-open window, or the stop sentinel if none exists. -/
+def spec_sortedKeyList_index_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (x start stop : Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedKeyListIndex xs x start stop =
+      let i := max start (spec_helper_lowerRank xs x)
+      if i < stop && (xs[i]? == some x) then i else stop
+
+/-- Read the value range using the shared endpoint-inclusion flag, optionally in reverse order. -/
+def spec_sortedKeyList_irange_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (minimum maximum : Nat) (inclusive reverse : Bool),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedKeyListIrange xs minimum maximum inclusive reverse =
+      let lower := if inclusive then spec_helper_lowerRank xs minimum else spec_helper_upperRank xs minimum
+      let upper := if inclusive then spec_helper_upperRank xs maximum else spec_helper_lowerRank xs maximum
+      let values := (xs.take upper).drop lower
+      if reverse then values.reverse else values
+
+/-- Discard the matching value once, preserving every other element and its order. -/
+def spec_sortedKeyList_discard_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (x : Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedKeyListDiscard xs x =
+      let i := spec_helper_lowerRank xs x
+      if xs[i]? == some x then xs.eraseIdx i else xs
+
+/-- Insert the value after the existing equal values, keeping every occurrence. -/
+def spec_sortedKeyList_add_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (x : Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedKeyListAdd xs x =
+      let i := spec_helper_upperRank xs x
+      xs.take i ++ [x] ++ xs.drop i
+
+/-- Count every occurrence between the first equal value and the first greater value. -/
+def spec_sortedKeyList_count_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (x : Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedKeyListCount xs x =
+      spec_helper_upperRank xs x - spec_helper_lowerRank xs x
+
+/-- Merge incoming values into an ordered collection, preserving duplicates. -/
+def spec_sortedKeyList_update_exact (impl : RepoImpl) : Prop :=
+  ∀ (xs : List Nat) (incoming : List Nat),
+    xs.Pairwise (· ≤ ·) →
+    impl.sortedcontainersCore.sortedKeyListUpdate xs incoming =
+      ((xs ++ incoming).toArray.qsort (fun x y => compare x y == Ordering.lt)).toList

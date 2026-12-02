@@ -157,7 +157,7 @@ def SortedContainers.SortedSet.count (s0 : SortedContainers.SortedSet α) (value
 -- !benchmark @start code_aux def=sortedSetClear
 -- !benchmark @end code_aux def=sortedSetClear
 
-def SortedContainers.SortedSet.clear (_ : SortedContainers.SortedSet α) : SortedContainers.SortedSet α :=
+def SortedContainers.SortedSet.clear (_s0 : SortedContainers.SortedSet α) : SortedContainers.SortedSet α :=
 -- !benchmark @start code def=sortedSetClear
   []
 -- !benchmark @end code def=sortedSetClear
