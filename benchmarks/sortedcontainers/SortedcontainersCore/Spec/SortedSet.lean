@@ -289,10 +289,10 @@ def spec_sortedSet_len_exact (impl : RepoImpl) : Prop :=
     impl.sortedcontainersCore.sortedSetLen xs =
       xs.length
 
-/-- Discard the matching value once, preserving every other element and its order. -/
+/-- Discard the value from a strictly ordered set, preserving every other element and its order. -/
 def spec_sortedSet_discard_exact (impl : RepoImpl) : Prop :=
   ∀ (xs : List Nat) (x : Nat),
-    xs.Pairwise (· ≤ ·) →
+    xs.Pairwise (· < ·) →
     impl.sortedcontainersCore.sortedSetDiscard xs x =
       let i := spec_helper_lowerRank xs x
       if xs[i]? == some x then xs.eraseIdx i else xs
