@@ -55,7 +55,9 @@ def code (A : Type) [DecidableEq A] (m : List A) : Code A :=
 
 end HuffmanSourceModel
 
-/-- The exact stable source merge, with the empty frequency table extended by the empty code. -/
+/-- The exact stable source merge applies to messages with at least two distinct symbols.
+    The Lean contract also assigns the empty table to an empty message and the single empty path
+    `[(a, [])]` to a message whose only distinct symbol is `a`. -/
 def spec_huffman_stable_code (impl : RepoImpl) : Prop :=
   ∀ (A : Type) [DecidableEq A] (empty : A) (m : List A),
     (impl.huffman.huffman A empty m).1 = HuffmanSourceModel.code A m

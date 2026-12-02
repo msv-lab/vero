@@ -15,7 +15,7 @@ downstream specifications.
 -/
 
 def cover_min (A : Type) (f : A → Nat) (l : List (BTree A)) (t1 : BTree A) : Prop :=
-  cover l t1 ∧ ∀ t2, cover l t2 → Huffman.weight_tree A f t1 ≤ Huffman.weight_tree A f t2
+  cover l t1 ∧ ∀ t2, cover l t2 → HuffmanTreeMeasure.cost f t1 ≤ HuffmanTreeMeasure.cost f t2
 
 namespace Huffman
 

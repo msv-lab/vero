@@ -3,6 +3,7 @@ import Verdict.Impl.Asn1
 import Verdict.Impl.Base64
 import Verdict.Impl.Issue
 import Verdict.Impl.Validator
+import Verdict.Impl.UnicodeLower
 import Verdict.Impl.PolicyCommon
 import Verdict.Impl.PolicyChrome
 import Verdict.Impl.PolicyFirefox

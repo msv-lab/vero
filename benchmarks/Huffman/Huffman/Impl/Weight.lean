@@ -23,6 +23,18 @@ abbrev WeightSig := (A : Type) → [DecidableEq A] → List A → Code A → Nat
 
 end Huffman
 
+namespace HuffmanCodeMeasure
+
+/-- The path of the first matching key, or the empty path for an absent key. -/
+def lookup {A : Type} [DecidableEq A] (a : A) (c : Code A) : List Bool :=
+  ((c.find? fun p => decide (a = p.1)).map Prod.snd).getD []
+
+/-- The bit count used by the optimal-code contract, defined independently of the editable encoder. -/
+def cost {A : Type} [DecidableEq A] (m : List A) (c : Code A) : Nat :=
+  (m.map fun a => (lookup a c).length).sum
+
+end HuffmanCodeMeasure
+
 -- !benchmark @start global_aux
 -- !benchmark @end global_aux
 

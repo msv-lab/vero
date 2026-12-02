@@ -23,6 +23,21 @@ abbrev WeightTreeListSig := (A : Type) → (A → Nat) → List (BTree A) → Na
 
 end Huffman
 
+namespace HuffmanTreeMeasure
+
+/-- Sum of leaf weights for the ordering and optimality contracts. The contracts use these
+    fixed measures so their certificates are independent of the editable weight slots. -/
+def mass {A : Type} (f : A → Nat) : BTree A → Nat
+  | .leaf a => f a
+  | .node left right => mass f left + mass f right
+
+/-- Sum over leaves of each leaf's weight times its depth. -/
+def cost {A : Type} (f : A → Nat) : BTree A → Nat
+  | .leaf _ => 0
+  | .node left right => mass f left + cost f left + (mass f right + cost f right)
+
+end HuffmanTreeMeasure
+
 -- !benchmark @start global_aux
 -- !benchmark @end global_aux
 
@@ -39,10 +54,10 @@ def Huffman.sum_leaves : Huffman.SumLeavesSig :=
 -- !benchmark @end code def=sum_leaves
 
 def le_sum {A : Type} (f : A → Nat) (x y : BTree A) : Bool :=
-  decide (Huffman.sum_leaves A f x ≤ Huffman.sum_leaves A f y)
+  decide (HuffmanTreeMeasure.mass f x ≤ HuffmanTreeMeasure.mass f y)
 
 def sum_order {A : Type} (f : A → Nat) (x y : BTree A) : Prop :=
-  Huffman.sum_leaves A f x ≤ Huffman.sum_leaves A f y
+  HuffmanTreeMeasure.mass f x ≤ HuffmanTreeMeasure.mass f y
 
 -- !benchmark @start code_aux def=weight_tree
 -- !benchmark @end code_aux def=weight_tree

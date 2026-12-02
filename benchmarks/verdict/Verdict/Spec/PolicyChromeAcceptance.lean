@@ -166,7 +166,7 @@ def issuerWithoutAki (verify : ChromeLikelyIssuedSig) : Bool :=
 
 def issuerUnicodeDn (verify : ChromeLikelyIssuedSig) : Bool :=
   verify { issuingCA with subject := name "Études CA" }
-    { leaf with issuer := name "Études CA" }
+    { leaf with issuer := name "études CA" }
 
 def chainDirect (verify : ChromeValidChainSig) : Bool :=
   verify env [directLeaf, root] task

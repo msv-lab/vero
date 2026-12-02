@@ -85,7 +85,7 @@ abbrev HuffmanSig :=
       ∀ c1 : Code A,
         unique_prefix c1 →
         in_alphabet m c1 →
-        Huffman.weight A m c ≤ Huffman.weight A m c1}
+        HuffmanCodeMeasure.cost m c ≤ HuffmanCodeMeasure.cost m c1}
 
 end Huffman
 
@@ -97,8 +97,8 @@ namespace HuffmanSearch
 
 variable {A : Type} [DecidableEq A]
 
-def lookup (a : A) (c : Code A) := Huffman.find_code A a c
-def cost (m : List A) (c : Code A) := Huffman.weight A m c
+abbrev lookup (a : A) (c : Code A) := HuffmanCodeMeasure.lookup a c
+abbrev cost (m : List A) (c : Code A) := HuffmanCodeMeasure.cost m c
 
 theorem lookup_mem {a : A} {bits : List Bool} {c : Code A}
     (u : unique_key c) (h : (a,bits) ∈ c) : lookup a c = bits := by
@@ -107,13 +107,13 @@ theorem lookup_mem {a : A} {bits : List Bool} {c : Code A}
   | cons b v l fresh _ ih =>
     rcases List.mem_cons.mp h with e | htail
     · cases e
-      simp [lookup, Huffman.find_code, Huffman.find_code.go]
+      simp [lookup, HuffmanCodeMeasure.lookup]
     · have ne : a ≠ b := by rintro rfl; exact fresh _ htail
-      simpa [lookup, Huffman.find_code, Huffman.find_code.go, ne] using ih htail
+      simpa [lookup, HuffmanCodeMeasure.lookup, ne] using ih htail
 
 theorem cost_cons (a : A) (m : List A) (c : Code A) :
     cost (a :: m) c = (lookup a c).length + cost m c := by
-  simp [cost, lookup, Huffman.weight, Huffman.encode, Huffman.encode.go]
+  simp [cost, HuffmanCodeMeasure.cost]
 
 theorem word_le_cost {a : A} {m : List A} (h : a ∈ m) (c : Code A) :
     (lookup a c).length ≤ cost m c := by
@@ -273,15 +273,15 @@ private theorem distinct_nonempty {a b : A} {r : List A} {v : A → List Bool}
   have hb := valid x hx b (by simp) (empty ▸ is_prefix.prefix_nil _)
   exact (List.nodup_cons.mp nd).1 (List.mem_cons.mpr (.inl (ha.symm.trans hb)))
 
-abbrev weight {A : Type} (f : A → Nat) (t : BTree A) := Huffman.weight_tree A f t
-abbrev mass {A : Type} (f : A → Nat) (t : BTree A) := Huffman.sum_leaves A f t
+abbrev weight {A : Type} (f : A → Nat) (t : BTree A) := HuffmanTreeMeasure.cost f t
+abbrev mass {A : Type} (f : A → Nat) (t : BTree A) := HuffmanTreeMeasure.mass f t
 
 def Compact (f : A → Nat) (s : List A) (v : A → List Bool) :=
   ∃ t : BTree A, cover (s.map BTree.leaf) t ∧ mass f t = amount f s ∧
     weight f t ≤ amount (fun a => f a * (v a).length) s
 
 private theorem compact_single (f : A → Nat) (a : A) (v : A → List Bool) : Compact f [a] v :=
-  ⟨.leaf a,.cover_one _,by simp [amount,mass,Huffman.sum_leaves,Huffman.sum_leaves.go],
+  ⟨.leaf a,.cover_one _,by simp [amount,mass,HuffmanTreeMeasure.mass],
     Nat.zero_le _⟩
 
 private theorem compact_step (f : A → Nat) (s : List A) (v : A → List Bool) (k : Nat)
@@ -422,7 +422,7 @@ theorem charged_message (m : List A) (c : Code A) (s : List A) (nd : s.Nodup)
   | nil =>
     have zero (l : List A) : (l.map (fun _ : A => (0 : Nat))).sum = 0 := by
       induction l with | nil => rfl | cons a l ih => simpa using ih
-    simpa [freq,amount,HuffmanSearch.cost,Huffman.weight,Huffman.encode,Huffman.encode.go] using zero s
+    simpa [freq,amount,HuffmanSearch.cost,HuffmanCodeMeasure.cost] using zero s
   | cons x m ih =>
     let n := (HuffmanSearch.lookup x c).length
     let small := fun a => freq m a * (HuffmanSearch.lookup a c).length
@@ -513,7 +513,7 @@ private theorem amount_append (f : A → Nat) (l r : List A) :
 private theorem make_mass (f : A → Nat) (t : BTree A) :
     amount f (treeLetters t) = mass f t := by
   induction t with
-  | leaf a => simp [treeLetters,amount,mass,Huffman.sum_leaves,Huffman.sum_leaves.go]
+  | leaf a => simp [treeLetters,amount,mass,HuffmanTreeMeasure.mass]
   | node l r ih jh =>
     change amount f (treeLetters l ++ treeLetters r) = mass f l + mass f r
     rw [amount_append,ih,jh]
@@ -528,7 +528,7 @@ private theorem tagged_cost (f : A → Nat) (c : Code A) (b : Bool) :
 
 theorem make_charge (f : A → Nat) (t : BTree A) : codeLoad f (makeCode t) = weight f t := by
   induction t with
-  | leaf a => simp [makeCode,codeLoad,amount,weight,Huffman.weight_tree,Huffman.weight_tree.go]
+  | leaf a => simp [makeCode,codeLoad,amount,weight,HuffmanTreeMeasure.cost]
   | node l r ih jh =>
     change codeLoad f (withBit false (makeCode l) ++ withBit true (makeCode r)) =
       mass f l + weight f l + (mass f r + weight f r)
@@ -588,7 +588,7 @@ def optimalTreeCode (A : Type) [DecidableEq A] (m : List A) :
     let f := freq m
     let forest := (a::s).map BTree.leaf
     let t := Huffman.buildf A f forest (by simp [forest])
-    have minimum := Huffman.Greedy.minimum t.2 (fun _ _ => rfl) (fun _ _ => rfl)
+    have minimum := Huffman.Greedy.minimum t.2
     have perm : (a::s).Perm (treeLetters t.1) := by
       have h := cover_letters minimum.1
       simpa [forest,treeLetters,List.flatMap_map,Function.comp_def] using h

@@ -167,6 +167,6 @@ def ChainMinLength (validChain : List AbstractCertificate → PolicyTask → Boo
 def ValidVersion (validChain : List AbstractCertificate → PolicyTask → Bool) : Prop :=
   ∀ chain task, validChain chain task = true →
     ∀ i, i < chain.length →
-      chain[i]!.allExts.isSome → chain[i]!.version ≥ 3
+      chain[i]!.allExts.isSome → chain[i]!.version = 2
 
 end Verdict.Policy.Standard

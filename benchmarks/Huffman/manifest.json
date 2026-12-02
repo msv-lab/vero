@@ -2305,7 +2305,7 @@
             {
               "name": "obuildf",
               "sig": "ObuildfSig",
-              "type": "(A : Type) \u2192 (f : A \u2192 Nat) \u2192 (l : List (BTree A)) \u2192 l \u2260 [] \u2192 ordered (fun x y => Huffman.sum_leaves A f x \u2264 Huffman.sum_leaves A f y) l \u2192 {t : BTree A // build f l t}",
+              "type": "(A : Type) \u2192 (f : A \u2192 Nat) \u2192 (l : List (BTree A)) \u2192 l \u2260 [] \u2192 ordered (sum_order f) l \u2192 {t : BTree A // build f l t}",
               "source_id": "Build.v:obuildf:4596",
               "role": "requires_human_review",
               "disposition": "scored",
@@ -2365,7 +2365,9 @@
                 "buildf"
               ],
               "spec_helpers_referenced": [
-                "HuffmanBuildModel.merge"
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.sort",
+                "HuffmanBuildModel.insertBeforeEqual"
               ]
             },
             {
@@ -2382,7 +2384,8 @@
                 "obuildf"
               ],
               "spec_helpers_referenced": [
-                "HuffmanBuildModel.merge"
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.insertBeforeEqual"
               ]
             },
             {
@@ -2399,7 +2402,9 @@
                 "build_fun"
               ],
               "spec_helpers_referenced": [
-                "HuffmanBuildModel.merge"
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.sort",
+                "HuffmanBuildModel.insertBeforeEqual"
               ]
             }
           ],
@@ -4823,7 +4828,7 @@
             {
               "name": "huffman",
               "sig": "HuffmanSig",
-              "type": "(A : Type) \u2192 [DecidableEq A] \u2192 (empty : A) \u2192 (m : List A) \u2192 {c : Code A // unique_prefix c \u2227 in_alphabet m c \u2227 \u2200 c1 : Code A, unique_prefix c1 \u2192 in_alphabet m c1 \u2192 Huffman.weight A m c \u2264 Huffman.weight A m c1}",
+              "type": "(A : Type) \u2192 [DecidableEq A] \u2192 (empty : A) \u2192 (m : List A) \u2192 {c : Code A // unique_prefix c \u2227 in_alphabet m c \u2227 \u2200 c1 : Code A, unique_prefix c1 \u2192 in_alphabet m c1 \u2192 HuffmanCodeMeasure.cost m c \u2264 HuffmanCodeMeasure.cost m c1}",
               "source_id": "Huffman.v:huffman:13046",
               "role": "requires_human_review",
               "disposition": "scored",
@@ -4868,15 +4873,18 @@
               "role": "scored_api",
               "disposition": "scored",
               "semantic_bridge_required": [],
-              "equivalence_status": "equivalent",
+              "equivalence_status": "stronger",
               "curator_intended_truth": "prove",
-              "nl_description": "For every message, return the exact prefix table from the stable frequency order, ordered greedy merges, and left false/right true paths. The empty input yields the empty code.",
+              "nl_description": "Return the exact prefix table from the stable frequency order, ordered greedy merges, and left false/right true paths. An empty message yields the empty table. A message containing only one distinct symbol yields one entry with an empty path.",
+              "source_note": "The Rocq definition assumes that the frequency list has length greater than one. The Lean contract preserves the exact table on that domain and specifies the zero- and one-symbol cases of the total Lean API.",
               "apis_referenced": [
                 "huffman"
               ],
               "spec_helpers_referenced": [
                 "HuffmanSourceModel.code",
-                "HuffmanBuildModel.merge"
+                "HuffmanBuildModel.merge",
+                "HuffmanBuildModel.sort",
+                "HuffmanBuildModel.insertBeforeEqual"
               ]
             }
           ],

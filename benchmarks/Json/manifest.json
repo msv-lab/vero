@@ -1231,6 +1231,7 @@
                 "serializer_grammar_ast_to_bytes_via_ConcreteSyntax.Spec"
               ],
               "equivalence_status": "unclear",
+              "requires_human_review": true,
               "curator_intended_truth": "prove",
               "source_file": "Serializer.dfy",
               "nl_description": "Serialize the signed decimal coefficient using ASCII digits, append a lowercase e and signed exponent when nonzero, and propagate the magnitude length error.",

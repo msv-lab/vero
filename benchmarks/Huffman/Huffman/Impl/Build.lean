@@ -7,10 +7,10 @@ import Huffman.Impl.CoverMin
 import Huffman.Impl.AuxLib
 import Huffman.Impl.Ordered
 import Huffman.Impl.OneStep
-
--- !benchmark @start imports
 import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 import Mathlib.Data.Multiset.AddSub
+
+-- !benchmark @start imports
 -- !benchmark @end imports
 
 /-!
@@ -38,7 +38,7 @@ abbrev BuildfSig :=
 
 abbrev ObuildfSig :=
   (A : Type) → (f : A → Nat) → (l : List (BTree A)) → l ≠ [] →
-    ordered (fun x y => Huffman.sum_leaves A f x ≤ Huffman.sum_leaves A f y) l →
+    ordered (sum_order f) l →
     {t : BTree A // build f l t}
 
 end Huffman
@@ -94,7 +94,7 @@ private theorem insertOrdered {T : Type} (le : T → T → Prop) (cmp : T → T 
 
 private theorem sumCmpTrue {A : Type} (f : A → Nat) (a b : BTree A)
     (h : le_sum f a b = true) : sum_order f a b := by
-  exact (of_decide_eq_true h : Huffman.sum_leaves A f a ≤ Huffman.sum_leaves A f b)
+  exact (of_decide_eq_true h : HuffmanTreeMeasure.mass f a ≤ HuffmanTreeMeasure.mass f b)
 
 private theorem sumCmpFalse {A : Type} (f : A → Nat) (a b : BTree A)
     (h : le_sum f a b = false) : sum_order f b a := by
@@ -182,12 +182,12 @@ def Huffman.buildf : Huffman.BuildfSig :=
     ⟨result.1, buildOfPerm perm result.2⟩
 -- !benchmark @end code def=buildf
 
--- !benchmark @start code_aux def=build_fun
+/- The minimum-cover theorem applies to any build witness and serves both construction APIs. -/
 namespace Huffman.Greedy
 open Multiset
 
 /-- Depth profiles of full binary trees, grown by splitting one external leaf. -/
-inductive Profile : Multiset Nat → Prop where
+private inductive Profile : Multiset Nat → Prop where
   | root : Profile {0}
   | split {d : Nat} {s : Multiset Nat} :
       Profile (d ::ₘ s) → Profile ((d+1) ::ₘ (d+1) ::ₘ s)
@@ -197,7 +197,7 @@ private theorem splitAt {s : Multiset Nat} (hs : Profile s) {d : Nat} {r : Multi
   .split (eq ▸ hs)
 
 /-- Two deepest slots are siblings in some tree with this depth profile. -/
-theorem deepest {s : Multiset Nat} (hs : Profile s) :
+private theorem deepest {s : Multiset Nat} (hs : Profile s) :
     s = {0} ∨ ∃ d r, s = (d+1) ::ₘ (d+1) ::ₘ r ∧ Profile (d ::ₘ r) ∧
       ∀ x ∈ s, x ≤ d+1 := by
   induction hs with
@@ -249,8 +249,8 @@ open Multiset
 
 variable {T : Type} (mass price : T → Nat)
 
-def charge (p : T × Nat) := price p.1 + mass p.1 * p.2
-def total (s : Multiset (T × Nat)) := (s.map (charge mass price)).sum
+private def charge (p : T × Nat) := price p.1 + mass p.1 * p.2
+private def total (s : Multiset (T × Nat)) := (s.map (charge mass price)).sum
 
 @[simp] private theorem total_cons (p : T × Nat) (s : Multiset (T × Nat)) :
     total mass price (p ::ₘ s) = charge mass price p + total mass price s := by
@@ -415,22 +415,26 @@ private theorem buildLower (ord : ∀ x y, sum_order f x y → m x ≤ m y)
       omega
 
 omit hm hc in
-theorem minimum {f : A → Nat} {l : List (BTree A)} {t : BTree A} (h : build f l t)
-    (hm : ∀ a b, sum_leaves A f (.node a b) = sum_leaves A f a + sum_leaves A f b)
-    (hc : ∀ a b, weight_tree A f (.node a b) =
-      sum_leaves A f a + weight_tree A f a + (sum_leaves A f b + weight_tree A f b)) :
+theorem minimum {f : A → Nat} {l : List (BTree A)} {t : BTree A} (h : build f l t) :
     cover_min A f l t := by
+  let m := HuffmanTreeMeasure.mass f
+  let c := HuffmanTreeMeasure.cost f
+  have hm (a b : BTree A) : m (.node a b) = m a + m b := rfl
+  have hc (a b : BTree A) : c (.node a b) = m a + c a + (m b + c b) := rfl
   refine ⟨buildCover h, ?_⟩
   intro u hu
-  obtain ⟨s,hs,hp,cost⟩ := coverAssignment _ _ hm hc hu
-  exact cost ▸ buildLower _ _ hm hc (fun _ _ h => h) h s hs hp
+  obtain ⟨s,hs,hp,cost⟩ := coverAssignment m c hm hc hu
+  change c t ≤ c u
+  rw [← cost]
+  exact buildLower m c hm hc (fun _ _ h => h) h s hs hp
 
 end Huffman.Greedy
 
+-- !benchmark @start code_aux def=build_fun
 /-- Keep the greedy construction's exact tree and certify its optimal cover. -/
 def Huffman.Greedy.certify {A : Type} {f : A → Nat} {l : List (BTree A)}
     (w : {t : BTree A // build f l t}) : {t : BTree A // cover_min A f l t} :=
-  ⟨w.val, Huffman.Greedy.minimum w.property (fun _ _ => rfl) (fun _ _ => rfl)⟩
+  ⟨w.val, Huffman.Greedy.minimum w.property⟩
 -- !benchmark @end code_aux def=build_fun
 
 def Huffman.build_fun : Huffman.BuildFunSig :=
