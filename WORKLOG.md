@@ -2,6 +2,10 @@
 
 Dated log of notable changes and decisions. Newest entry on top.
 
+## 2026-12-03
+
+- Enabled direct scoring of Verdict signature dispatch via an explicit backend. The existing public verifier supplies the opaque backend. The dispatch follows the pinned Verus rules and has a separate specification checked in Lean.
+
 ## 2026-12-02
 
 - Replaced Huffman's minimum-cover and top-level witness axioms with stable greedy constructions that retain the original dependent result types. Registered source-order specifications for both APIs.

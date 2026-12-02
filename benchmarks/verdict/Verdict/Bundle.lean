@@ -31,7 +31,7 @@ structure VerdictBundle where
   parseX509Base64      : Verdict.ParseX509Base64Sig
   -- Issue-layer
   normalizeString      : Verdict.NormalizeStringSig
-  verifySignature      : Verdict.VerifySignatureSig
+  verifySignatureWith  : Verdict.VerifySignatureWithSig
   issuedByRaw          : Verdict.IssuedByRawSig
   -- Validator
   isSimplePath         : Verdict.IsSimplePathSig
@@ -63,3 +63,7 @@ structure VerdictBundle where
   -- Hex encoding (exec side only; `Verdict.specToHexUpper` is
   -- curator-given vocabulary and not part of the bundle).
   toHexUpper                    : Verdict.ToHexUpperSig
+
+/-- Apply the bundled dispatcher with the standard opaque backend. -/
+def VerdictBundle.verifySignature (impl : VerdictBundle) : Verdict.VerifySignatureSig :=
+  impl.verifySignatureWith Verdict.signatureBackend

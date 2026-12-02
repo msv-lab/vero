@@ -6,11 +6,9 @@ import Verdict.Impl.Base64
 /-!
 # Verdict.Impl.Issue
 
-String normalization and certificate signature verification. Both
-are `pub fn` in Verus with companion `spec fn`s; in Lean we model
-them as `!benchmark code` tasks (for `normalizeString`) and as a
-dispatching stub that calls the opaque crypto primitives (for
-`verifySignature`).
+String normalization and certificate signature dispatch. The dispatch
+task accepts a backend for RSA and ECDSA. The public verifier uses the
+opaque cryptographic primitives supplied by the benchmark.
 
 Upstream: `verdict/src/issue.rs`.
 -/
@@ -30,10 +28,51 @@ abbrev NormalizeStringSig := String → String
     on `issuer.cert.subjectKey.alg` and `subject.sigAlg`. -/
 abbrev VerifySignatureSig := Certificate → Certificate → Bool
 
-/-- `issuedByRaw policy issuer subject` checks the policy's
-    `likelyIssued` predicate conjoined with `verifySignature`.
-    Encoded here as a bare `verifySignature` since the policy layer is
-    abstracted away in this benchmark. -/
+/-- RSA key loading and the three verifiers for the supported issuer key types.
+    The verifier arguments are the outer algorithm, key, signature, and TBS bytes. -/
+structure SignatureBackend (RsaKey : Type) where
+  loadRsaKey : Bytes → Option RsaKey
+  verifyRsa : AlgorithmId → RsaKey → Bytes → Bytes → Bool
+  verifyP256 : AlgorithmId → Bytes → Bytes → Bytes → Bool
+  verifyP384 : AlgorithmId → Bytes → Bytes → Bytes → Bool
+
+abbrev VerifySignatureWithSig := {RsaKey : Type} → SignatureBackend RsaKey → VerifySignatureSig
+
+/-- Backend used by the public wrapper. -/
+def signatureBackend : SignatureBackend RsaPublicKey where
+  loadRsaKey := pkcs1V15LoadPubKey
+  verifyRsa := pkcs1V15Verify
+  verifyP256 := p256Verify
+  verifyP384 := p384Verify
+
+namespace SignatureOid
+
+/-- DER encodings of the issuer key identifiers in the supported parser cases. -/
+def rsaEncryption : AlgorithmId :=
+  ⟨[0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01], [0x05, 0x00]⟩
+
+def ecP256 : AlgorithmId :=
+  ⟨[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01],
+    [0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07]⟩
+
+def ecP384 : AlgorithmId :=
+  ⟨[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01],
+    [0x06, 0x05, 0x2B, 0x81, 0x04, 0x00, 0x22]⟩
+
+private def rsaSignature (id : UInt8) : Bytes := [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, id]
+private def ecSignature (id : UInt8) : Bytes := [0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x04, 0x03, id]
+
+def rsaSha224 : Bytes := rsaSignature 0x0E
+def rsaSha256 : Bytes := rsaSignature 0x0B
+def rsaSha384 : Bytes := rsaSignature 0x0C
+def rsaSha512 : Bytes := rsaSignature 0x0D
+def ecSha256 : Bytes := ecSignature 0x02
+def ecSha384 : Bytes := ecSignature 0x03
+def ecSha512 : Bytes := ecSignature 0x04
+
+end SignatureOid
+
+/-- Combine issuer-name equality with signature verification. -/
 abbrev IssuedByRawSig := Certificate → Certificate → Bool
 
 end Verdict
@@ -65,30 +104,33 @@ def Verdict.normalizeString : Verdict.NormalizeStringSig :=
     String.ofList (go false false chars)
 -- !benchmark @end code def=normalizeString
 
--- !benchmark @start code_aux def=verifySignature
--- !benchmark @end code_aux def=verifySignature
+-- !benchmark @start code_aux def=verifySignatureWith
+-- !benchmark @end code_aux def=verifySignatureWith
 
-/-- Dispatches to the opaque primitive matching issuer's key type +
-    subject's signature algorithm. Returns `false` if no supported
-    scheme applies. -/
-def Verdict.verifySignature : Verdict.VerifySignatureSig :=
--- !benchmark @start code def=verifySignature
-  fun issuer subject =>
-    let alg := issuer.cert.subjectKey.alg
+/-- Dispatch to the supported verifier for the issuer key and outer signature OID. -/
+def Verdict.verifySignatureWith : Verdict.VerifySignatureWithSig :=
+-- !benchmark @start code def=verifySignatureWith
+  fun {_} backend issuer subject =>
+    let key := issuer.cert.subjectKey
     let sigAlg := subject.sigAlg
     let tbs := subject.cert.serialized
     let sig := subject.sig.bytes
-    -- We use the OID oid-bytes directly to dispatch. In production
-    -- the OIDs are fixed constants; here we treat any RSA algorithm
-    -- parameter as "load as RSA key", and fall through to the EC
-    -- curves by serialized params content.
-    match Verdict.pkcs1V15LoadPubKey alg.oid with
-    | some pk => Verdict.pkcs1V15Verify sigAlg pk sig tbs
-    | none    =>
-      -- Fallback: try ECDSA
-      Verdict.p256Verify sigAlg alg.oid sig tbs ||
-      Verdict.p384Verify sigAlg alg.oid sig tbs
--- !benchmark @end code def=verifySignature
+    open Verdict.SignatureOid in
+    if (key.alg = rsaEncryption ∨ key.alg = { rsaEncryption with params := [] }) ∧
+        sigAlg.oid ∈ [rsaSha224, rsaSha256, rsaSha384, rsaSha512] then
+      match backend.loadRsaKey key.pubKey.bytes with
+      | some publicKey => backend.verifyRsa sigAlg publicKey sig tbs
+      | none => false
+    else if key.alg = ecP256 ∧ sigAlg.oid ∈ [ecSha256, ecSha384, ecSha512] then
+      backend.verifyP256 sigAlg key.pubKey.bytes sig tbs
+    else if key.alg = ecP384 ∧ sigAlg.oid ∈ [ecSha256, ecSha384] then
+      backend.verifyP384 sigAlg key.pubKey.bytes sig tbs
+    else
+      false
+-- !benchmark @end code def=verifySignatureWith
+
+def Verdict.verifySignature : Verdict.VerifySignatureSig :=
+  Verdict.verifySignatureWith Verdict.signatureBackend
 
 -- !benchmark @start code_aux def=issuedByRaw
 -- !benchmark @end code_aux def=issuedByRaw

@@ -78,9 +78,10 @@
           "name": "Issue",
           "impl": "Verdict/Impl/Issue.lean",
           "spec": "Verdict/Spec/Issue.lean",
+          "note": "The signature dispatch slot takes an explicit backend. The public verifySignature wrapper supplies the opaque primitives.",
           "apis": [
             {"name": "normalizeString", "sig": "NormalizeStringSig", "type": "String → String"},
-            {"name": "verifySignature", "sig": "VerifySignatureSig", "type": "Certificate → Certificate → Bool"},
+            {"name": "verifySignatureWith", "sig": "VerifySignatureWithSig", "type": "{RsaKey : Type} → SignatureBackend RsaKey → Certificate → Certificate → Bool"},
             {"name": "issuedByRaw",     "sig": "IssuedByRawSig",     "type": "Certificate → Certificate → Bool"}
           ],
           "specs": [
@@ -89,6 +90,7 @@
             "spec_normalize_no_trailing_space",
             "spec_normalize_empty",
             "spec_normalize_idempotent",
+            "spec_signature_dispatch",
             "spec_issued_by_raw_needs_signature",
             "spec_issued_by_raw_names_match"
           ]
