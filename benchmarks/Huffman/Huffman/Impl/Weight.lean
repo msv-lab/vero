@@ -25,13 +25,47 @@ end Huffman
 
 namespace HuffmanCodeMeasure
 
-/-- The path of the first matching key, or the empty path for an absent key. -/
-def lookup {A : Type} [DecidableEq A] (a : A) (c : Code A) : List Bool :=
-  ((c.find? fun p => decide (a = p.1)).map Prod.snd).getD []
+/-- Use the first matching key, with an empty path for an absent key. -/
+inductive FirstPath {A : Type} (a : A) : Code A → List Bool → Prop where
+  | nil : FirstPath a [] []
+  | hit (bits : List Bool) (rest : Code A) : FirstPath a ((a, bits) :: rest) bits
+  | miss {b : A} {bits path : List Bool} {rest : Code A} :
+      a ≠ b → FirstPath a rest path → FirstPath a ((b, bits) :: rest) path
 
-/-- The bit count used by the optimal-code contract, defined independently of the editable encoder. -/
-def cost {A : Type} [DecidableEq A] (m : List A) (c : Code A) : Nat :=
-  (m.map fun a => (lookup a c).length).sum
+theorem FirstPath.exists_path {A : Type} (a : A) (c : Code A) : ∃ bits, FirstPath a c bits := by
+  classical
+  induction c with
+  | nil => exact ⟨[], .nil⟩
+  | cons entry rest ih =>
+    obtain ⟨b, bits⟩ := entry
+    by_cases h : a = b
+    · subst b
+      exact ⟨bits, .hit _ _⟩
+    · obtain ⟨path, hp⟩ := ih
+      exact ⟨path, .miss h hp⟩
+
+/-- Encoded weight equals the sum of the lengths of the selected paths. -/
+structure IsCost {A : Type} (cost : List A → Code A → Nat) : Prop where
+  nil : ∀ c, cost [] c = 0
+  cons : ∀ {a c bits}, FirstPath a c bits → ∀ m,
+      cost (a :: m) c = bits.length + cost m c
+
+theorem cost_ext {A : Type} {cost other : List A → Code A → Nat}
+    (hc : IsCost cost) (ho : IsCost other) : cost = other := by
+  funext m c
+  induction m with
+  | nil => rw [hc.nil, ho.nil]
+  | cons a m ih =>
+    obtain ⟨_, hp⟩ := FirstPath.exists_path a c
+    rw [hc.cons hp, ho.cons hp, ih]
+
+def NoMoreThan {A : Type} (m : List A) (c d : Code A) : Prop :=
+  ∀ cost : List A → Code A → Nat, IsCost cost → cost m c ≤ cost m d
+
+theorem noMoreThan_iff {A : Type} {cost : List A → Code A → Nat} (hc : IsCost cost)
+    {m : List A} {c d : Code A} : NoMoreThan m c d ↔ cost m c ≤ cost m d := by
+  refine ⟨fun h => h cost hc, fun h other ho => ?_⟩
+  rwa [cost_ext ho hc]
 
 end HuffmanCodeMeasure
 

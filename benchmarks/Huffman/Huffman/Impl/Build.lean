@@ -44,6 +44,18 @@ abbrev ObuildfSig :=
 end Huffman
 
 -- !benchmark @start global_aux
+/-- Leaf weights for the reference construction. -/
+def Huffman.buildMass {A : Type} (f : A → Nat) : BTree A → Nat
+  | .leaf a => f a
+  | .node l r => Huffman.buildMass f l + Huffman.buildMass f r
+
+theorem Huffman.buildMass_isMass {A : Type} (f : A → Nat) :
+    HuffmanTreeMeasure.IsMass f (Huffman.buildMass f) :=
+  ⟨fun _ => rfl, fun _ _ => rfl⟩
+
+def Huffman.buildLe {A : Type} (f : A → Nat) (x y : BTree A) : Bool :=
+  decide (Huffman.buildMass f x ≤ Huffman.buildMass f y)
+
 /-- Insert before equal weights using the ordering supplied by the construction. -/
 def Huffman.buildInsert {T : Type} (le : T → T → Bool) (a : T) : List T → List T
   | [] => [a]
@@ -93,12 +105,13 @@ private theorem insertOrdered {T : Type} (le : T → T → Prop) (cmp : T → T 
       · exact .ordered_cons a b _ (yes _ _ h) (.ordered_cons b c l hbc ht)
 
 private theorem sumCmpTrue {A : Type} (f : A → Nat) (a b : BTree A)
-    (h : le_sum f a b = true) : sum_order f a b := by
-  exact (of_decide_eq_true h : HuffmanTreeMeasure.mass f a ≤ HuffmanTreeMeasure.mass f b)
+    (h : Huffman.buildLe f a b = true) : sum_order f a b :=
+  (sum_order_iff (Huffman.buildMass_isMass f)).mpr (of_decide_eq_true h)
 
 private theorem sumCmpFalse {A : Type} (f : A → Nat) (a b : BTree A)
-    (h : le_sum f a b = false) : sum_order f b a := by
-  exact Nat.le_of_lt (Nat.lt_of_not_ge (of_decide_eq_false h))
+    (h : Huffman.buildLe f a b = false) : sum_order f b a :=
+  (sum_order_iff (Huffman.buildMass_isMass f)).mpr
+    (Nat.le_of_lt (Nat.lt_of_not_ge (of_decide_eq_false h)))
 
 private theorem sortPerm {T : Type} (le : T → T → Bool) (l : List T) :
     List.Perm l (Huffman.buildSort le l) := by
@@ -107,7 +120,7 @@ private theorem sortPerm {T : Type} (le : T → T → Bool) (l : List T) :
   | cons x l ih => exact (ih.cons x).trans (insertPerm le x _)
 
 private theorem sortOrdered {A : Type} (f : A → Nat) (l : List (BTree A)) :
-    ordered (sum_order f) (Huffman.buildSort (le_sum f) l) := by
+    ordered (sum_order f) (Huffman.buildSort (Huffman.buildLe f) l) := by
   induction l with
   | nil => exact .ordered_nil
   | cons x l ih => exact insertOrdered _ _ (sumCmpTrue f) (sumCmpFalse f) x _ ih
@@ -143,7 +156,7 @@ def Huffman.orderedBuildAux {A : Type} (f : A → Nat) : (fuel : Nat) →
   | _ + 1, [], _, nonempty, _ => False.elim (nonempty rfl)
   | _ + 1, [a], _, _, _ => ⟨a, .build_one a⟩
   | fuel + 1, a :: b :: rest, len, _, ord =>
-      let next := Huffman.buildInsert (le_sum f) (.node a b) rest
+      let next := Huffman.buildInsert (Huffman.buildLe f) (.node a b) rest
       have perm : List.Perm (.node a b :: rest) next := insertPerm _ _ _
       have nextNonempty : next ≠ [] := by
         intro h
@@ -173,7 +186,7 @@ def Huffman.obuildf : Huffman.ObuildfSig :=
 def Huffman.buildf : Huffman.BuildfSig :=
 -- !benchmark @start code def=buildf
   fun A f l nonempty =>
-    let sorted := Huffman.buildSort (le_sum f) l
+    let sorted := Huffman.buildSort (Huffman.buildLe f) l
     have perm : List.Perm l sorted := sortPerm _ _
     have sortedNonempty : sorted ≠ [] := by
       intro h
@@ -311,7 +324,8 @@ private theorem ordered_first {x : BTree A} {r : List (BTree A)} (h : ordered (s
     | ordered_cons _ _ _ hx ht =>
       rcases List.mem_cons.mp hy with rfl | hm
       · exact hx
-      · exact Nat.le_trans hx (ih ht hm)
+      · intro m law
+        exact Nat.le_trans (hx m law) (ih ht hm m law)
 
 private theorem coverPerm {l k : List (BTree A)} {t : BTree A} (p : l.Perm k)
     (h : cover k t) : cover l t := by
@@ -417,16 +431,12 @@ private theorem buildLower (ord : ∀ x y, sum_order f x y → m x ≤ m y)
 omit hm hc in
 theorem minimum {f : A → Nat} {l : List (BTree A)} {t : BTree A} (h : build f l t) :
     cover_min A f l t := by
-  let m := HuffmanTreeMeasure.mass f
-  let c := HuffmanTreeMeasure.cost f
-  have hm (a b : BTree A) : m (.node a b) = m a + m b := rfl
-  have hc (a b : BTree A) : c (.node a b) = m a + c a + (m b + c b) := rfl
   refine ⟨buildCover h, ?_⟩
-  intro u hu
-  obtain ⟨s,hs,hp,cost⟩ := coverAssignment m c hm hc hu
-  change c t ≤ c u
-  rw [← cost]
-  exact buildLower m c hm hc (fun _ _ h => h) h s hs hp
+  intro u hu mass cost hm hc
+  obtain ⟨s,hs,hp,totalCost⟩ := coverAssignment mass cost hm.node hc.node hu
+  change cost t ≤ cost u
+  rw [← totalCost]
+  exact buildLower mass cost hm.node hc.node (fun _ _ ord => ord mass hm) h s hs hp
 
 end Huffman.Greedy
 

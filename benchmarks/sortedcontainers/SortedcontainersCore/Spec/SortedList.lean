@@ -492,8 +492,9 @@ def spec_sortedKeyList_count_exact (impl : RepoImpl) : Prop :=
     impl.sortedcontainersCore.sortedKeyListCount xs x =
       spec_helper_upperRank xs x - spec_helper_lowerRank xs x
 
-/-- Sort the concatenation of the old collection and all incoming values, preserving duplicates. -/
+/-- Merge incoming values into an ordered collection, preserving duplicates. -/
 def spec_sortedKeyList_update_exact (impl : RepoImpl) : Prop :=
   ∀ (xs : List Nat) (incoming : List Nat),
+    xs.Pairwise (· ≤ ·) →
     impl.sortedcontainersCore.sortedKeyListUpdate xs incoming =
       ((xs ++ incoming).toArray.qsort (fun x y => compare x y == Ordering.lt)).toList

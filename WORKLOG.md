@@ -5,7 +5,7 @@ Dated log of notable changes and decisions. Newest entry on top.
 ## 2026-12-03
 
 - Corrected Verdict's v3 encoding and Unicode acceptance case, restored the result invariant for fixed-chunk bitmasks, and separated Huffman's shared proofs from replaceable code slots. Resolved the three new curation errors found during review.
-- Limited the SortedSet discard specification to strictly ordered inputs, matching the duplicate-free model.
+- Matched the SortedSet discard and SortedKeyList update contracts to their valid input representations. Kept Huffman's executable reference measures inside editable slots and provided equivalence theorems for the dependent contracts.
 - Enabled direct scoring of Verdict signature dispatch via an explicit backend. The existing public verifier supplies the opaque backend. The dispatch follows the pinned Verus rules and has a separate specification checked in Lean.
 
 ## 2026-12-02
