@@ -27,6 +27,14 @@ def spec_insert_smashed_fails (impl : RepoImpl) : Prop :=
     prev_state.piggyState = PiggyState.Smashed →
       ∃ e : Error, impl.piggybankV2.insert prev_state ctx = Except.error e
 
+/-- Insert checks the amount before the state and returns the corresponding error. -/
+def spec_insert_error_codes (impl : RepoImpl) : Prop :=
+  ∀ (prev_state : State) (ctx : ContractCallContext),
+    (ctx.ctx_amount < 0 →
+      impl.piggybankV2.insert prev_state ctx = Except.error error_amount_not_positive) ∧
+    (0 ≤ ctx.ctx_amount → prev_state.piggyState = PiggyState.Smashed →
+      impl.piggybankV2.insert prev_state ctx = Except.error error_already_smashed)
+
 /-- Insert succeeds exactly on intact states with nonnegative transferred amount. -/
 def spec_insert_intact_nonnegative_succeeds (impl : RepoImpl) : Prop :=
   ∀ (prev_state : State) (ctx : ContractCallContext),
@@ -54,6 +62,14 @@ def spec_smash_smashed_fails (impl : RepoImpl) : Prop :=
   ∀ (prev_state : State) (ctx : ContractCallContext),
     prev_state.piggyState = PiggyState.Smashed →
       ∃ e : Error, impl.piggybankV2.smash prev_state ctx = Except.error e
+
+/-- Smash checks the caller before the state and returns the corresponding error. -/
+def spec_smash_error_codes (impl : RepoImpl) : Prop :=
+  ∀ (prev_state : State) (ctx : ContractCallContext),
+    (ctx.ctx_from ≠ prev_state.owner →
+      impl.piggybankV2.smash prev_state ctx = Except.error error_not_owner) ∧
+    (ctx.ctx_from = prev_state.owner → prev_state.piggyState = PiggyState.Smashed →
+      impl.piggybankV2.smash prev_state ctx = Except.error error_already_smashed)
 
 /-- Smash succeeds for the owner while the piggy bank is intact. -/
 def spec_smash_owner_intact_succeeds (impl : RepoImpl) : Prop :=
@@ -95,6 +111,11 @@ def spec_receive_dispatch_smash (impl : RepoImpl) : Prop :=
 def spec_receive_missing_msg_fails (impl : RepoImpl) : Prop :=
   ∀ (chain : Chain) (ctx : ContractCallContext) (prev_state : State),
     ∃ e : Error, impl.piggybankV2.receive chain ctx prev_state none = Except.error e
+
+/-- A missing message returns the designated no-message error. -/
+def spec_receive_missing_msg_error_code (impl : RepoImpl) : Prop :=
+  ∀ (chain : Chain) (ctx : ContractCallContext) (prev_state : State),
+    impl.piggybankV2.receive chain ctx prev_state none = Except.error error_no_msg
 
 /-- A reachable deployed PiggyBank contract never has an outgoing action that calls or transfers to its own address. -/
 def spec_no_self_calls (impl : RepoImpl) : Prop :=

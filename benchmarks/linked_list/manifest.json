@@ -358,7 +358,10 @@
             "spec_skipl_find_insert_different",
             "spec_skipl_find_delete_same",
             "spec_skipl_lookup_consistency",
-            "spec_skipl_find_delete_different"
+            "spec_skipl_find_delete_different",
+            "spec_skipl_insert_sorted",
+            "spec_skipl_delete_exact",
+            "spec_skipl_find_exact"
           ]
         },
         {

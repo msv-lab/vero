@@ -419,7 +419,9 @@
             "spec_sortedSet_copy_exact",
             "spec_sortedSet_reversed_exact",
             "spec_sortedSet_len_exact",
-            "spec_sortedSet_discard_exact"
+            "spec_sortedSet_discard_exact",
+            "spec_sortedSet_difference_exact",
+            "spec_sortedSet_symmetricDifference_exact"
           ],
           "spec_helpers": [
             "spec_helper_sortedByOrd",

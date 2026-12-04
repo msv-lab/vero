@@ -32,6 +32,7 @@ DO NOT MODIFY — infrastructure.
 
 -- ── factors (≥3) ────────────────────────────────────────────
 -- factors n returns the prime factorisation of n with multiplicity.
+#guard canonical.primepy.factors 1 = []
 #guard canonical.primepy.factors 12 = [2, 2, 3]
 #guard canonical.primepy.factors 60 = [2, 2, 3, 5]
 #guard canonical.primepy.factors 7 = [7]

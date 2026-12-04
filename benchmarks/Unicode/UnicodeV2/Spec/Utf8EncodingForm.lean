@@ -67,3 +67,11 @@ def spec_utf8_split_prefix_is_well_formed (impl : RepoImpl) : Prop :=
 /-- Scored wrapper for UTF-8 split-prefix prefix preservation. -/
 def spec_utf8_split_prefix_is_actual_prefix (impl : RepoImpl) : Prop :=
   Utf8.spec_split_prefix_is_actual_prefix impl
+
+/-- The UTF-8 prefix splitter returns exactly a minimal well-formed prefix, when one exists.
+    Well-formedness is the fixed Unicode Table 3-7 predicate used by `Utf8EncodingForm.dfy`. -/
+def spec_utf8_split_prefix_exact (impl : RepoImpl) : Prop :=
+  ∀ (s pfx : List Utf8CodeUnit),
+    impl.unicodeV2.utf8SplitPrefixMinimalWellFormedCodeUnitSubsequence s = some pfx ↔
+      Unicode.utf8IsMinimalWellFormedCodeUnitSubsequence pfx = true ∧
+        ∃ rest, s = pfx ++ rest

@@ -138,6 +138,7 @@
           "specs": [
             "spec_node_at_nil",
             "spec_node_at_cons",
+            "spec_sibling_at_exact",
             "spec_sibling_value_at_zero",
             "spec_sibling_value_at_oor",
             "spec_height_leaf",

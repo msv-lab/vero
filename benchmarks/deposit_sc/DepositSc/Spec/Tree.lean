@@ -19,6 +19,19 @@ def spec_node_at_cons (impl : RepoImpl) : Prop :=
     impl.depositSc.nodeAt (b :: bs) (Tree.node v l r)
       = impl.depositSc.nodeAt bs (if b.val = 0 then l else r)
 
+/-- Follow the path, taking the opposite child at its last bit. An empty path
+    returns the root and a path that overruns a leaf stops there, as in the
+    Lean translation of the Dafny path operations in `PathInCompleteTrees.dfy`. -/
+def spec_sibling_at_exact (impl : RepoImpl) : Prop :=
+  (∀ t : Tree Int, impl.depositSc.siblingAt [] t = t) ∧
+  (∀ (p : Path) (v : Int) (i : Nat),
+    impl.depositSc.siblingAt p (Tree.leaf v i) = Tree.leaf v i) ∧
+  (∀ (b : Bit) (v : Int) (l r : Tree Int),
+    impl.depositSc.siblingAt [b] (Tree.node v l r) = (if b.val = 0 then r else l)) ∧
+  (∀ (b c : Bit) (p : Path) (v : Int) (l r : Tree Int),
+    impl.depositSc.siblingAt (b :: c :: p) (Tree.node v l r) =
+      impl.depositSc.siblingAt (c :: p) (if b.val = 0 then l else r))
+
 /-- `siblingValueAt` with `i = 0` returns `none`. -/
 def spec_sibling_value_at_zero (impl : RepoImpl) : Prop :=
   ∀ (p : Path) (t : Tree Int),

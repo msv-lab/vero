@@ -49,6 +49,10 @@ def spec_factor_smallest_prime_divisor (impl : RepoImpl) : Prop :=
       spec_helper_divides p n →
       impl.primepy.factor n ≤ p
 
+/-- `factor n` returns the documented fallback value when `n < 2`. -/
+def spec_factor_below_two (impl : RepoImpl) : Prop :=
+  ∀ n : Int, n < 2 → impl.primepy.factor n = 2
+
 /-- `check` agrees exactly with the mathematical prime-like predicate. -/
 def spec_check_iff_prime_like (impl : RepoImpl) : Prop :=
   ∀ n : Int, impl.primepy.check n = true ↔ spec_helper_primeLike n
@@ -59,6 +63,10 @@ def spec_factors_product_prime_sorted (impl : RepoImpl) : Prop :=
     spec_helper_productInt (impl.primepy.factors n) = n ∧
     spec_helper_allPrimeLike (impl.primepy.factors n) ∧
     spec_helper_sortedNondecreasing (impl.primepy.factors n)
+
+/-- `factors n` returns an empty list when `n < 2`. -/
+def spec_factors_below_two (impl : RepoImpl) : Prop :=
+  ∀ n : Int, n < 2 → impl.primepy.factors n = []
 
 /-- The first factor agrees with `factor`, tying the factorization API to the
 smallest-prime-factor API. -/
@@ -77,6 +85,10 @@ def spec_phi_counts_coprime_range (impl : RepoImpl) : Prop :=
       Int.ofNat
         (((List.range n.toNat).filter
           (fun k => Nat.gcd (k + 1) n.toNat == 1)).length)
+
+/-- The totient is zero on nonpositive inputs, where the counting range is empty. -/
+def spec_phi_nonpositive (impl : RepoImpl) : Prop :=
+  ∀ n : Int, n ≤ 0 → impl.primepy.phi n = 0
 
 /-- `first n` returns exactly `n` strictly increasing primes, and the returned
 prefix agrees with `upto` through its last element. -/

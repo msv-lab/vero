@@ -585,6 +585,14 @@
               "equivalence_status": "source_backed_wrapper_for_namespaced_helper",
               "review_status": "reviewer_promoted_to_scored",
               "nl_description": "Scored wrapper for Utf8.spec_split_prefix_is_actual_prefix."
+            },
+            {
+              "name": "spec_utf8_split_prefix_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "Utf8EncodingForm.dfy",
+              "source_line": 105,
+              "nl_description": "Return the minimal well-formed UTF-8 prefix when it exists and reject inputs without one."
             }
           ],
           "impl": "UnicodeV2/Impl/Utf8EncodingForm.lean",
@@ -736,6 +744,14 @@
               "equivalence_status": "source_backed_wrapper_for_namespaced_helper",
               "review_status": "reviewer_promoted_to_scored",
               "nl_description": "Scored wrapper for Utf16.spec_split_prefix_is_actual_prefix."
+            },
+            {
+              "name": "spec_utf16_split_prefix_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "Utf16EncodingForm.dfy",
+              "source_line": 50,
+              "nl_description": "Return the minimal well-formed UTF-16 prefix when it exists and reject inputs without one."
             }
           ],
           "impl": "UnicodeV2/Impl/Utf16EncodingForm.lean",
