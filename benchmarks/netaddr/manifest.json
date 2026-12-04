@@ -73,6 +73,8 @@
             "spec_broadcast_greatest",
             "spec_network_addr_aligned",
             "spec_broadcast_eq",
+            "spec_contains_addr_memNet",
+            "spec_network_addr_align_base",
             "spec_spanning_empty",
             "spec_spanning_aligned",
             "spec_spanning_covers",

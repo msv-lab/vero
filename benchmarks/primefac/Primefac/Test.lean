@@ -29,6 +29,7 @@ open Primefac
 
 -- ── primefac: nondecreasing prime factorization ──────────────────
 #guard primefac 1 == ([] : List Nat)
+#guard primefac 0 == ([] : List Nat)
 #guard primefac 2 == [2]
 #guard primefac 12 == [2, 2, 3]
 #guard primefac 17 == [17]                    -- prime → itself

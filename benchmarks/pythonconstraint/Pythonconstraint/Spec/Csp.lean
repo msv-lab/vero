@@ -31,9 +31,10 @@ under test:
   set**.
 
 The crown laws state that the solver's returned list is **exactly** the model
-set (soundness + completeness), order-independently. `getSolution`,
-`solutionCount` and the constraint-semantics laws round out the cross-API and
-frozen-predicate anchoring.
+set (soundness + completeness), and `spec_solutions_eq_modelList` additionally
+pins its canonical Cartesian-product order. `getSolution` is pinned to the
+first element of that reference list; `solutionCount` and the constraint-
+semantics laws round out the cross-API and frozen-predicate anchoring.
 
 DO NOT MODIFY.
 -/
@@ -130,7 +131,7 @@ def modelMember (doms : List (List Nat)) (cs : List Constraint) (a : Assignment)
     no variables, mirroring python-constraint). A genuine multiset-level reference
     (it preserves the multiplicity a duplicated domain value induces), built only
     from frozen Spec-local helpers and independent of the scored APIs. Frozen
-    helper used to state the strongest correctness law as a permutation. -/
+    helper used to state the ordered-list and permutation correctness laws. -/
 def modelList (doms : List (List Nat)) (cs : List Constraint) : List Assignment :=
   match doms with
   | [] => []
@@ -250,28 +251,30 @@ def spec_solutions_complete (impl : RepoImpl) : Prop :=
     For every assignment `a`, `a ∈ getSolutions doms cs ↔ modelMember doms cs a` —
     membership in the returned list coincides with membership in the reference
     model set. This fuses soundness and completeness into one order-independent
-    characterization (the solver's own enumeration order is noncanonical, so the
-    law is phrased as set membership, not list equality). It is the strongest
-    statement of correctness: the solver neither invents nor omits a single
-    solution. Over `impl.pythonconstraint.getSolutions`, `modelMember`. -/
+    set-level characterization; by itself it does not constrain list order, which
+    is pinned separately by `spec_solutions_eq_modelList`. The solver neither
+    invents nor omits a single solution. Over
+    `impl.pythonconstraint.getSolutions`, `modelMember`. -/
 def spec_solutions_eq_modelset (impl : RepoImpl) : Prop :=
   ∀ (doms : List (List Nat)) (cs : List Constraint) (a : Assignment),
     (a ∈ impl.pythonconstraint.getSolutions doms cs) ↔ modelMember doms cs a
 
-/-- Strongest crown law — `getSolutions` is a **permutation** of the reference
-    model list: `(getSolutions doms cs).Perm (modelList doms cs)`. This is the
-    order-independent multiset characterization: the solver returns exactly the
-    reference model list up to reordering, so it neither invents, omits, dedups,
-    nor duplicates a single solution — even when a domain lists a value more than
-    once (`modelList` preserves that multiplicity, which the set-membership
-    `spec_solutions_eq_modelset` cannot). Because it is a `Perm` and not a list
-    equality, a solver enumerating in any correct order (e.g. python-constraint's
-    Degree/MRV order) still satisfies it. Subsumes soundness, completeness, exact
-    multiplicity, and the solution count. Over `impl.pythonconstraint.getSolutions`,
-    `modelList`. -/
+/-- `getSolutions` has exactly the same multiset as the frozen reference model
+    list. This order-independent companion rules out omitted, invented, deduplicated,
+    or duplicated assignments even when a domain repeats a value; the separate
+    `spec_solutions_eq_modelList` pins their required order. -/
 def spec_solutions_perm_model (impl : RepoImpl) : Prop :=
   ∀ (doms : List (List Nat)) (cs : List Constraint),
     (impl.pythonconstraint.getSolutions doms cs).Perm (modelList doms cs)
+
+/-- Ordered enumeration: `getSolutions` returns the frozen Cartesian-product
+    model list verbatim. The first variable changes slowest, each domain follows
+    its supplied value order, and filtering constraints preserves that order.
+    The reference list is Spec-local, so implementations cannot alter the order
+    contract by weakening an editable enumeration helper. -/
+def spec_solutions_eq_modelList (impl : RepoImpl) : Prop :=
+  ∀ (doms : List (List Nat)) (cs : List Constraint),
+    impl.pythonconstraint.getSolutions doms cs = modelList doms cs
 
 /-- No duplicate solutions: when every variable's domain is itself duplicate-free
     (`doms.all (·.Nodup)`, the usual case — python-constraint domains are
@@ -310,6 +313,13 @@ def spec_getSolution_mem (impl : RepoImpl) : Prop :=
   ∀ (doms : List (List Nat)) (cs : List Constraint) (s : Assignment),
     impl.pythonconstraint.getSolution doms cs = some s →
       s ∈ impl.pythonconstraint.getSolutions doms cs
+
+/-- The one-shot answer is the first solution in the frozen canonical
+    enumeration, or `none` when the reference model list is empty. This pins the
+    observable choice among multiple valid solutions. -/
+def spec_getSolution_eq_modelList_head (impl : RepoImpl) : Prop :=
+  ∀ (doms : List (List Nat)) (cs : List Constraint),
+    impl.pythonconstraint.getSolution doms cs = (modelList doms cs).head?
 
 /-- `solutionCount` counts the solutions: `solutionCount doms cs` equals the length
     of `getSolutions doms cs`. Cross-API law pinning the count to the enumerator;

@@ -122,3 +122,11 @@ def spec_toposort_sources_in_first_layer (impl : RepoImpl) : Prop :=
     ∀ x, isGraphItem data x →
       (∀ deps y, data[x]? = some deps → y ∈ deps → y = x) →
       x ∈ l
+
+/-- A successful result is exactly the sequence of complete, nonempty Kahn
+    ready layers. Dependencies within the same layer are not removed until the
+    next iteration, while self-dependencies are ignored as in the public API. -/
+def spec_toposort_complete_kahn_layers (impl : RepoImpl) : Prop :=
+  ∀ (data : Std.HashMap Nat (Std.HashSet Nat)) layers,
+    impl.toposortSort.toposort data = some layers →
+    completeKahnLayers data layers

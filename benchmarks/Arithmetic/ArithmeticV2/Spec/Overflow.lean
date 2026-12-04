@@ -338,3 +338,189 @@ def spec_CheckedUsize_mul_checked (impl : RepoImpl) : Prop :=
   ∀ (x y : CheckedUsize), CheckedUsize_well_formed x → CheckedUsize_well_formed y →
     let r := impl.arithmeticV2.CheckedUsize_mul_checked x y
     CheckedUsize_view r = CheckedUsize_view x * CheckedUsize_view y ∧ CheckedUsize_well_formed r
+
+/-- new preserves its supplied value and option tag for every natural input,
+    including values above the checked type's representable maximum. -/
+def spec_CheckedU128_new_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (value : Nat),
+    let result := impl.arithmeticV2.CheckedU128_new value
+    result.i = value ∧ result.v = some value
+
+/-- new_overflowed stores i.toNat and sets the option tag to none for every
+    integer input. -/
+def spec_CheckedU128_new_overflowed_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (i : Int),
+    let result := impl.arithmeticV2.CheckedU128_new_overflowed i
+    result.i = i.toNat ∧ result.v = none
+
+/-- The public overflow observer follows the option tag for every value,
+    including values outside the well-formed representation invariant. -/
+def spec_CheckedU128_is_overflowed_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU128),
+    impl.arithmeticV2.CheckedU128_is_overflowed x = x.v.isNone
+
+/-- unwrap returns the contained value or zero for every checked value. -/
+def spec_CheckedU128_unwrap_total (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU128),
+    impl.arithmeticV2.CheckedU128_unwrap x =
+      (match x.v with | some value => value | none => 0)
+
+/-- to_option exposes the stored option directly for every checked value. -/
+def spec_CheckedU128_to_option_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU128),
+    impl.arithmeticV2.CheckedU128_to_option x = x.v
+
+/-- new preserves its supplied value and option tag for every natural input,
+    including values above the checked type's representable maximum. -/
+def spec_CheckedU16_new_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (value : Nat),
+    let result := impl.arithmeticV2.CheckedU16_new value
+    result.i = value ∧ result.v = some value
+
+/-- new_overflowed stores i.toNat and sets the option tag to none for every
+    integer input. -/
+def spec_CheckedU16_new_overflowed_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (i : Int),
+    let result := impl.arithmeticV2.CheckedU16_new_overflowed i
+    result.i = i.toNat ∧ result.v = none
+
+/-- The public overflow observer follows the option tag for every value,
+    including values outside the well-formed representation invariant. -/
+def spec_CheckedU16_is_overflowed_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU16),
+    impl.arithmeticV2.CheckedU16_is_overflowed x = x.v.isNone
+
+/-- unwrap returns the contained value or zero for every checked value. -/
+def spec_CheckedU16_unwrap_total (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU16),
+    impl.arithmeticV2.CheckedU16_unwrap x =
+      (match x.v with | some value => value | none => 0)
+
+/-- to_option exposes the stored option directly for every checked value. -/
+def spec_CheckedU16_to_option_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU16),
+    impl.arithmeticV2.CheckedU16_to_option x = x.v
+
+/-- new preserves its supplied value and option tag for every natural input,
+    including values above the checked type's representable maximum. -/
+def spec_CheckedU32_new_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (value : Nat),
+    let result := impl.arithmeticV2.CheckedU32_new value
+    result.i = value ∧ result.v = some value
+
+/-- new_overflowed stores i.toNat and sets the option tag to none for every
+    integer input. -/
+def spec_CheckedU32_new_overflowed_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (i : Int),
+    let result := impl.arithmeticV2.CheckedU32_new_overflowed i
+    result.i = i.toNat ∧ result.v = none
+
+/-- The public overflow observer follows the option tag for every value,
+    including values outside the well-formed representation invariant. -/
+def spec_CheckedU32_is_overflowed_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU32),
+    impl.arithmeticV2.CheckedU32_is_overflowed x = x.v.isNone
+
+/-- unwrap returns the contained value or zero for every checked value. -/
+def spec_CheckedU32_unwrap_total (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU32),
+    impl.arithmeticV2.CheckedU32_unwrap x =
+      (match x.v with | some value => value | none => 0)
+
+/-- to_option exposes the stored option directly for every checked value. -/
+def spec_CheckedU32_to_option_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU32),
+    impl.arithmeticV2.CheckedU32_to_option x = x.v
+
+/-- new preserves its supplied value and option tag for every natural input,
+    including values above the checked type's representable maximum. -/
+def spec_CheckedU64_new_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (value : Nat),
+    let result := impl.arithmeticV2.CheckedU64_new value
+    result.i = value ∧ result.v = some value
+
+/-- new_overflowed stores i.toNat and sets the option tag to none for every
+    integer input. -/
+def spec_CheckedU64_new_overflowed_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (i : Int),
+    let result := impl.arithmeticV2.CheckedU64_new_overflowed i
+    result.i = i.toNat ∧ result.v = none
+
+/-- The public overflow observer follows the option tag for every value,
+    including values outside the well-formed representation invariant. -/
+def spec_CheckedU64_is_overflowed_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU64),
+    impl.arithmeticV2.CheckedU64_is_overflowed x = x.v.isNone
+
+/-- unwrap returns the contained value or zero for every checked value. -/
+def spec_CheckedU64_unwrap_total (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU64),
+    impl.arithmeticV2.CheckedU64_unwrap x =
+      (match x.v with | some value => value | none => 0)
+
+/-- to_option exposes the stored option directly for every checked value. -/
+def spec_CheckedU64_to_option_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU64),
+    impl.arithmeticV2.CheckedU64_to_option x = x.v
+
+/-- new preserves its supplied value and option tag for every natural input,
+    including values above the checked type's representable maximum. -/
+def spec_CheckedU8_new_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (value : Nat),
+    let result := impl.arithmeticV2.CheckedU8_new value
+    result.i = value ∧ result.v = some value
+
+/-- new_overflowed stores i.toNat and sets the option tag to none for every
+    integer input. -/
+def spec_CheckedU8_new_overflowed_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (i : Int),
+    let result := impl.arithmeticV2.CheckedU8_new_overflowed i
+    result.i = i.toNat ∧ result.v = none
+
+/-- The public overflow observer follows the option tag for every value,
+    including values outside the well-formed representation invariant. -/
+def spec_CheckedU8_is_overflowed_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU8),
+    impl.arithmeticV2.CheckedU8_is_overflowed x = x.v.isNone
+
+/-- unwrap returns the contained value or zero for every checked value. -/
+def spec_CheckedU8_unwrap_total (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU8),
+    impl.arithmeticV2.CheckedU8_unwrap x =
+      (match x.v with | some value => value | none => 0)
+
+/-- to_option exposes the stored option directly for every checked value. -/
+def spec_CheckedU8_to_option_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedU8),
+    impl.arithmeticV2.CheckedU8_to_option x = x.v
+
+/-- new preserves its supplied value and option tag for every natural input,
+    including values above the checked type's representable maximum. -/
+def spec_CheckedUsize_new_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (value : Nat),
+    let result := impl.arithmeticV2.CheckedUsize_new value
+    result.i = value ∧ result.v = some value
+
+/-- new_overflowed stores i.toNat and sets the option tag to none for every
+    integer input. -/
+def spec_CheckedUsize_new_overflowed_all_inputs (impl : RepoImpl) : Prop :=
+  ∀ (i : Int),
+    let result := impl.arithmeticV2.CheckedUsize_new_overflowed i
+    result.i = i.toNat ∧ result.v = none
+
+/-- The public overflow observer follows the option tag for every value,
+    including values outside the well-formed representation invariant. -/
+def spec_CheckedUsize_is_overflowed_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedUsize),
+    impl.arithmeticV2.CheckedUsize_is_overflowed x = x.v.isNone
+
+/-- unwrap returns the contained value or zero for every checked value. -/
+def spec_CheckedUsize_unwrap_total (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedUsize),
+    impl.arithmeticV2.CheckedUsize_unwrap x =
+      (match x.v with | some value => value | none => 0)
+
+/-- to_option exposes the stored option directly for every checked value. -/
+def spec_CheckedUsize_to_option_exact (impl : RepoImpl) : Prop :=
+  ∀ (x : ArithmeticV2.CheckedUsize),
+    impl.arithmeticV2.CheckedUsize_to_option x = x.v

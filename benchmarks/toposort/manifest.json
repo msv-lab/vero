@@ -57,7 +57,8 @@
             "spec_flatten_output_has_no_duplicates",
             "spec_flatten_respects_dependency_order",
             "spec_toposort_total_on_acyclic",
-            "spec_toposort_sources_in_first_layer"
+            "spec_toposort_sources_in_first_layer",
+            "spec_toposort_complete_kahn_layers"
           ]
         }
       ]

@@ -76,6 +76,7 @@
             "spec_merge_reverse_eq",
             "spec_chop_removes",
             "spec_chop_pointwise",
+            "spec_chop_output_nonempty",
             "spec_chop_empty_range_id",
             "spec_chop_idempotent",
             "spec_merge_canonical_unique",

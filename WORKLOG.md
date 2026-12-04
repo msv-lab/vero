@@ -4,6 +4,7 @@ Dated log of notable changes and decisions. Newest entry on top.
 
 ## 2026-12-05
 
+- Audited the 40 study tasks and registered additional contracts for gaps in arithmetic, scheduling, enumeration, encoding, and boundary behavior. Checked the new rules against the frozen Lean references.
 - Added scored contracts for eight previously underconstrained tasks. Verified the frozen reference and negative controls in Lean. The original scored obligations remain registered.
 
 ## 2026-12-03

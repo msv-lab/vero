@@ -39,6 +39,7 @@
           ],
           "specs": [
             "spec_unescape_escape_roundtrip",
+            "spec_unescape_chars",
             "spec_escape_chars",
             "spec_resolve_walk",
             "spec_resolve_nil",

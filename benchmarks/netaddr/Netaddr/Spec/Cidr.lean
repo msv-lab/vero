@@ -94,6 +94,15 @@ def spec_broadcast_eq (impl : RepoImpl) : Prop :=
     impl.netaddr.broadcast c
       = impl.netaddr.networkAddr c + blockSize c.prefixLen - 1
 
+/-- Membership is exactly the frozen network-key comparison. -/
+def spec_contains_addr_memNet (impl : RepoImpl) : Prop :=
+  ∀ (a : Addr) (c : Cidr), impl.netaddr.containsAddr a c = memNet a c
+
+/-- The network endpoint is the frozen floor-alignment of the stored base. -/
+def spec_network_addr_align_base (impl : RepoImpl) : Prop :=
+  ∀ (c : Cidr),
+    impl.netaddr.networkAddr c = alignBase c.network c.prefixLen
+
 -- ── spanningCidr: smallest aligned block spanning the inputs ────
 
 /-- Empty input boundary: `spanningCidr [] = ⟨0, 0⟩`. -/

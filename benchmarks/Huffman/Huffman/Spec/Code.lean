@@ -184,3 +184,41 @@ def spec_unique_prefix_not_null (impl : RepoImpl) : Prop :=
 def spec_unique_prefix_permutation (impl : RepoImpl) : Prop :=
   ∀ (A : Type) [DecidableEq A], ∀ c1 c2 : Code A,
     List.Perm c1 c2 → unique_prefix c1 → unique_prefix c2
+
+/-- Frozen first-match semantics for `find_val`: scan the code from left to
+    right, returning the symbol in the first entry with the requested bits. -/
+def specFirstMatchingValue {A : Type} (bits : List Bool) : Code A → Option A
+  | [] => none
+  | (symbol, word) :: rest =>
+      if bits = word then some symbol else specFirstMatchingValue bits rest
+
+/-- `find_val` returns the value from the first matching code entry, even when
+    a malformed code contains duplicate codewords. -/
+def spec_find_val_first_match (impl : RepoImpl) : Prop :=
+  ∀ (A : Type) [DecidableEq A] (bits : List Bool) (code : Code A),
+    impl.huffman.find_val A bits code = specFirstMatchingValue bits code
+
+/-- Frozen greedy decoding model: keep accumulating the current prefix until
+    its first code entry matches, emit that symbol immediately, then restart on
+    the remaining bits. An unmatched final suffix is discarded. -/
+def specGreedyDecodeAux {A : Type} [DecidableEq A]
+    (code : Code A) (head : List Bool) : List Bool → List A
+  | [] =>
+      match specFirstMatchingValue head code with
+      | some symbol => [symbol]
+      | none => []
+  | bit :: rest =>
+      match specFirstMatchingValue head code with
+      | some symbol => symbol :: specGreedyDecodeAux code [bit] rest
+      | none => specGreedyDecodeAux code (head ++ [bit]) rest
+
+/-- Greedy decoder model started at the beginning of the bit stream. -/
+def specGreedyDecode {A : Type} [DecidableEq A]
+    (code : Code A) (bits : List Bool) : List A :=
+  specGreedyDecodeAux code [] bits
+
+/-- `decode` follows the documented greedy rule for every code, including
+    ambiguous or empty-codeword tables; unmatched trailing bits are dropped. -/
+def spec_decode_greedy_all_codes (impl : RepoImpl) : Prop :=
+  ∀ (A : Type) [DecidableEq A] (code : Code A) (bits : List Bool),
+    impl.huffman.decode A code bits = specGreedyDecode code bits

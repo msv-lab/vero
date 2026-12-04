@@ -20,7 +20,9 @@ returned assignment respects the domains and satisfies every constraint) and
 **completeness** (every domain-respecting assignment satisfying all constraints
 appears in `getSolutions` — the returned set is exactly the full model set,
 forbidding an incomplete solver), fused into the two-sided
-`spec_solutions_eq_modelset`. Constraint semantics are anchored to frozen
+`spec_solutions_eq_modelset`. The ordered-list law `spec_solutions_eq_modelList`
+also fixes Cartesian-product order, and `getSolution` must return its first
+element. Constraint semantics are anchored to frozen
 predicates: `AllDifferent` ⟺ pairwise-distinct values (injectivity), `ExactSum k`
 ⟺ the values sum to `k`.
 

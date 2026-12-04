@@ -164,6 +164,12 @@ def spec_iterprod_correct (impl : RepoImpl) : Prop :=
 def spec_primefac_one (impl : RepoImpl) : Prop :=
   impl.primefac.primefac 1 = []
 
+/-- The Lean benchmark defines the empty factorization of zero explicitly.
+    Existing product and factorization laws guard their inputs with `n ≥ 1`, so
+    this boundary value requires its own contract. -/
+def spec_primefac_zero (impl : RepoImpl) : Prop :=
+  impl.primefac.primefac 0 = []
+
 /-- Product law: the product of the factorization is `n` itself, for `n ≥ 1`. -/
 def spec_primefac_product (impl : RepoImpl) : Prop :=
   ∀ (n : Nat), 1 ≤ n →

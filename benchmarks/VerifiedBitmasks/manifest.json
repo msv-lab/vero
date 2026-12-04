@@ -988,7 +988,8 @@
               "source_signature": "function method {:opaque} BitwiseRightShift(a: uint64, i: uint64) : (r: uint64)",
               "source_note": "Independent contract for the pinned Dafny operation semantics. https://github.com/achreto/verified-bitmasks/blob/cce6985c3d9949241de629e582d0b750e31cf33b/src/BitFields/MachineWords.i.dfy#L234-L240",
               "equivalence_status": "translated"
-            }
+            },
+            "spec_bitwise_mask_exact"
           ]
         },
         {
