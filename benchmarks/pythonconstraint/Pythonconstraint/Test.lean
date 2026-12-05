@@ -72,6 +72,12 @@ open Pythonconstraint
 #guard getSolutions [[1], [1]] [.allDifferent [0, 1]] == []
 -- No variables → [] (python-constraint boundary)
 #guard getSolutions [] [] == []
+-- The first variable changes slowest; each domain uses its supplied value order.
+#guard getSolutions [[2, 1], [3, 4]] [] ==
+  [[(0, 2), (1, 3)], [(0, 2), (1, 4)], [(0, 1), (1, 3)], [(0, 1), (1, 4)]]
+-- Filtering preserves that canonical order.
+#guard getSolutions [[2, 1], [4, 3]] [.exactSum [0, 1] 5] ==
+  [[(0, 2), (1, 3)], [(0, 1), (1, 4)]]
 -- Duplicate domain value → the solution is returned with matching multiplicity
 -- (python-constraint does not deduplicate domains): domain [1,1,2] for var 0 yields
 -- [(0,1)] twice and [(0,2)] once.
@@ -96,6 +102,8 @@ open Pythonconstraint
 -- ── getSolution: one solution or none ────────────────────────────
 -- Satisfiable → the first solution in enumeration order, and it is a real solution
 #guard getSolution [[1, 2], [1, 2]] [.allDifferent [0, 1]] == some [(0, 1), (1, 2)]
+#guard getSolution [[2, 1], [4, 3]] [] == some [(0, 2), (1, 4)]
+#guard getSolution [[2, 1], [4, 3]] [.exactSum [0, 1] 5] == some [(0, 2), (1, 3)]
 #guard (getSolution [[1, 2], [1, 2]] [.allDifferent [0, 1]]).isSome == true
 -- The returned solution is a member of the full solution set
 #guard (getSolutions [[1, 2], [1, 2]] [.allDifferent [0, 1]]).contains

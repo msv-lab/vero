@@ -713,6 +713,38 @@
                 "Code",
                 "not_null"
               ]
+            },
+            {
+              "name": "spec_find_val_first_match",
+              "source_id": "public-requirement:Huffman.find_val-first-entry",
+              "source_theorem": "find_val_first_match",
+              "role": "scored_api",
+              "disposition": "scored",
+              "semantic_bridge_required": [],
+              "equivalence_status": "equivalent",
+              "curator_intended_truth": "prove",
+              "apis_referenced": [
+                "find_val"
+              ],
+              "spec_helpers_referenced": [
+                "specFirstMatchingValue"
+              ]
+            },
+            {
+              "name": "spec_decode_greedy_all_codes",
+              "source_id": "public-requirement:Huffman.decode-greedy",
+              "source_theorem": "decode_greedy_all_codes",
+              "role": "scored_api",
+              "disposition": "scored",
+              "semantic_bridge_required": [],
+              "equivalence_status": "equivalent",
+              "curator_intended_truth": "prove",
+              "apis_referenced": [
+                "decode"
+              ],
+              "spec_helpers_referenced": [
+                "specGreedyDecode"
+              ]
             }
           ],
           "api_helpers": [],

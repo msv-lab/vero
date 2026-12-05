@@ -172,6 +172,48 @@
               "spec_helpers_referenced": []
             },
             {
+              "name": "spec_parametricConversion_ToNat_exact",
+              "source_id": "Utils/Str.dfy:ToNat_any:2815",
+              "source_theorem": "Utils/Str.dfy:ToNat_any:2815",
+              "semantic_bridge_required": [],
+              "equivalence_status": "unclear",
+              "curator_intended_truth": "prove",
+              "source_file": "Utils/Str.dfy",
+              "nl_description": "Evaluate digit values in the requested base using the first matching table entry or zero.",
+              "apis_referenced": [
+                "parametricConversion_ToNat_any"
+              ],
+              "spec_helpers_referenced": []
+            },
+            {
+              "name": "spec_parametricEscaping_Escape_exact",
+              "source_id": "Utils/Str.dfy:Escape:4593",
+              "source_theorem": "Utils/Str.dfy:Escape:4593",
+              "semantic_bridge_required": [],
+              "equivalence_status": "unclear",
+              "curator_intended_truth": "prove",
+              "source_file": "Utils/Str.dfy",
+              "nl_description": "Prefix selected characters with the escape character and preserve every other character.",
+              "apis_referenced": [
+                "parametricEscaping_Escape"
+              ],
+              "spec_helpers_referenced": []
+            },
+            {
+              "name": "spec_parametricEscaping_Unescape_exact",
+              "source_id": "Utils/Str.dfy:Unescape:4899",
+              "source_theorem": "Utils/Str.dfy:Unescape:4899",
+              "semantic_bridge_required": [],
+              "equivalence_status": "unclear",
+              "curator_intended_truth": "prove",
+              "source_file": "Utils/Str.dfy",
+              "nl_description": "Consume an escaped character literally and report escapeAtEOS for a dangling escape.",
+              "apis_referenced": [
+                "parametricEscaping_Unescape"
+              ],
+              "spec_helpers_referenced": []
+            },
+            {
               "name": "spec_parametricEscaping_Unescape_Escape",
               "source_id": "Utils/Str.dfy:Unescape_Escape:5254",
               "source_theorem": "Utils/Str.dfy:Unescape_Escape:5254",
@@ -1135,6 +1177,22 @@
               "equivalence_status": "weaker",
               "curator_intended_truth": "prove",
               "nl_description": "serializer int ascii",
+              "apis_referenced": [
+                "serializer_int"
+              ],
+              "spec_helpers_referenced": []
+            },
+            {
+              "name": "spec_serializer_int_bytes",
+              "source_id": "Serializer.dfy:Int:2108",
+              "source_theorem": "Serializer.dfy:Int:2108",
+              "semantic_bridge_required": [
+                "serializer_grammar_ast_to_bytes_via_ConcreteSyntax.Spec"
+              ],
+              "equivalence_status": "unclear",
+              "curator_intended_truth": "prove",
+              "source_file": "Serializer.dfy",
+              "nl_description": "Emit exact signed decimal bytes or report intTooLarge when the total byte length reaches 2^32.",
               "apis_referenced": [
                 "serializer_int"
               ],

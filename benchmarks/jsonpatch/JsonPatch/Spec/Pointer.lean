@@ -106,6 +106,13 @@ open JsonPatch
 def spec_unescape_escape_roundtrip (impl : RepoImpl) : Prop :=
   ∀ (s : String), impl.jsonPatch.unescape (impl.jsonPatch.escape s) = s
 
+/-- `unescape` follows the frozen scanner on every string: `~1`
+    becomes `/`, `~0` becomes `~`, and all other characters remain unchanged.
+    This includes fragments such as `~2` and a trailing `~`. -/
+def spec_unescape_chars (impl : RepoImpl) : Prop :=
+  ∀ (s : String),
+    impl.jsonPatch.unescape s = String.ofList (refUnescapeChars s.toList)
+
 /-- `escape` is exactly the reference per-character scanner: for every string,
     `escape s` equals `String.ofList (refEscapeChars s.toList)`, where
     `refEscapeChars` is the frozen Spec-local scanner (`~ ↦ ~0`, `/ ↦ ~1`, every

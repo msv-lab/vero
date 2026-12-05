@@ -92,7 +92,11 @@
             "spec_nextFire_strict_mono_crosses_match",
             "spec_prevFire_strict_mono_crosses_match",
             "spec_nextFire_pred_fixpoint",
-            "spec_prevFire_succ_fixpoint"
+            "spec_prevFire_succ_fixpoint",
+            "spec_nextFire_first_hit_in_window",
+            "spec_nextFire_no_match_fallback",
+            "spec_prevFire_last_hit_in_window",
+            "spec_prevFire_no_match_fallback"
           ]
         }
       ]

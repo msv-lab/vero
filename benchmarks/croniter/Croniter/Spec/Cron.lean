@@ -756,3 +756,37 @@ def spec_prevFire_succ_fixpoint (impl : RepoImpl) : Prop :=
     wellFormed s → weekMinutes ≤ t →
       impl.croniter.prevFire s (impl.croniter.prevFire s t + 1) =
         impl.croniter.prevFire s t
+
+/-- If a firing time occurs in the forward search window and no earlier time
+    in that window fires, nextFire returns that first firing time. This pins
+    the witness branch even for schedules outside wellFormed. -/
+def spec_nextFire_first_hit_in_window (impl : RepoImpl) : Prop :=
+  ∀ (s : CronSpec) (t u : Nat),
+    t < u → u ≤ t + weekMinutes + 1 →
+    impl.croniter.cronMatches s u = true →
+    (∀ v, t < v → v < u → impl.croniter.cronMatches s v = false) →
+      impl.croniter.nextFire s t = u
+
+/-- When the bounded forward search window has no firing time, nextFire uses
+    its documented fallback of t + 1. -/
+def spec_nextFire_no_match_fallback (impl : RepoImpl) : Prop :=
+  ∀ (s : CronSpec) (t : Nat),
+    (∀ u, t < u → u ≤ t + weekMinutes + 1 →
+      impl.croniter.cronMatches s u = false) →
+        impl.croniter.nextFire s t = t + 1
+
+/-- If a firing time occurs within one week before t and no later time before t
+    fires, prevFire returns that last firing time, including when t is less than
+    one week from the epoch. -/
+def spec_prevFire_last_hit_in_window (impl : RepoImpl) : Prop :=
+  ∀ (s : CronSpec) (t u : Nat),
+    u < t → t ≤ u + weekMinutes →
+    impl.croniter.cronMatches s u = true →
+    (∀ v, u < v → v < t → impl.croniter.cronMatches s v = false) →
+      impl.croniter.prevFire s t = u
+
+/-- If no time before t fires, prevFire returns t - 1; at t = 0 this is 0. -/
+def spec_prevFire_no_match_fallback (impl : RepoImpl) : Prop :=
+  ∀ (s : CronSpec) (t : Nat),
+    (∀ u, u < t → impl.croniter.cronMatches s u = false) →
+      impl.croniter.prevFire s t = t - 1

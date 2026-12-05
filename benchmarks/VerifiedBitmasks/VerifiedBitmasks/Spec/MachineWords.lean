@@ -184,6 +184,12 @@ def spec_bitwise_zeros_not_bit_is_set (impl : RepoImpl) : Prop :=
 
 -- ── BitwiseMask specs ────────────────────────────────────────────────────────
 
+/-- The word mask is the fixed-width model's low-bit mask for every index.
+    At or above the word width, the model sets all bits. -/
+def spec_bitwise_mask_exact (impl : RepoImpl) : Prop :=
+  ∀ i : UInt64, impl.verifiedBitmasks.bitwiseMask i =
+    BitsToWord (BitMask i)
+
 /-- BitwiseMask(64) equals bitwiseOnes. -/
 def spec_bitwise_mask_is_ones (impl : RepoImpl) : Prop :=
   impl.verifiedBitmasks.bitwiseMask 64 = impl.verifiedBitmasks.bitwiseOnes

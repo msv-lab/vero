@@ -80,11 +80,14 @@
           ],
           "specs": [
             "spec_factor_smallest_prime_divisor",
+            "spec_factor_below_two",
             "spec_check_iff_prime_like",
             "spec_factors_product_prime_sorted",
+            "spec_factors_below_two",
             "spec_factors_head_agrees_with_factor",
             "spec_phi_prime_case",
             "spec_phi_counts_coprime_range",
+            "spec_phi_nonpositive",
             "spec_first_prime_prefix",
             "spec_upto_exact_prime_range",
             "spec_between_agrees_with_upto"

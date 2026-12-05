@@ -585,6 +585,14 @@
               "equivalence_status": "source_backed_wrapper_for_namespaced_helper",
               "review_status": "reviewer_promoted_to_scored",
               "nl_description": "Scored wrapper for Utf8.spec_split_prefix_is_actual_prefix."
+            },
+            {
+              "name": "spec_utf8_split_prefix_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "Utf8EncodingForm.dfy",
+              "source_line": 105,
+              "nl_description": "Return the minimal well-formed UTF-8 prefix when it exists and reject inputs without one."
             }
           ],
           "impl": "UnicodeV2/Impl/Utf8EncodingForm.lean",
@@ -736,6 +744,14 @@
               "equivalence_status": "source_backed_wrapper_for_namespaced_helper",
               "review_status": "reviewer_promoted_to_scored",
               "nl_description": "Scored wrapper for Utf16.spec_split_prefix_is_actual_prefix."
+            },
+            {
+              "name": "spec_utf16_split_prefix_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "Utf16EncodingForm.dfy",
+              "source_line": 50,
+              "nl_description": "Return the minimal well-formed UTF-16 prefix when it exists and reject inputs without one."
             }
           ],
           "impl": "UnicodeV2/Impl/Utf16EncodingForm.lean",
@@ -1096,6 +1112,38 @@
               "disposition": "scored",
               "review_status": "reviewer_promoted_to_scored",
               "source_role": "reviewer_promoted_behavior_obligation"
+            },
+            {
+              "name": "spec_uniChar_to_utf8_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "UnicodeStringsWithUnicodeChar.dfy",
+              "source_line": 54,
+              "nl_description": "Every Unicode string encodes successfully to its standard UTF-8 bytes."
+            },
+            {
+              "name": "spec_uniChar_from_utf8_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "UnicodeStringsWithUnicodeChar.dfy",
+              "source_line": 63,
+              "nl_description": "Decode valid UTF-8 bytes and return None for malformed input."
+            },
+            {
+              "name": "spec_uniChar_to_utf16_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "UnicodeStringsWithUnicodeChar.dfy",
+              "source_line": 70,
+              "nl_description": "Every Unicode string encodes successfully to the concatenated UTF-16 scalars."
+            },
+            {
+              "name": "spec_uniChar_from_utf16_exact",
+              "role": "scored_spec",
+              "disposition": "scored",
+              "source_file": "UnicodeStringsWithUnicodeChar.dfy",
+              "source_line": 79,
+              "nl_description": "Decode valid UTF-16 code units and return None for malformed input."
             }
           ],
           "impl": "UnicodeV2/Impl/UnicodeStringsWithUnicodeChar.lean",
@@ -1103,7 +1151,13 @@
           "upstream_files": [
             "UnicodeStringsWithUnicodeChar.dfy"
           ],
-          "spec_helpers": []
+          "spec_helpers": [
+            {
+              "name": "spec_helper_uniChar_utf16_units",
+              "source_file": "UnicodeStringsWithUnicodeChar.dfy",
+              "source_line": 70
+            }
+          ]
         }
       ],
       "bundle": "UnicodeV2/Bundle.lean"

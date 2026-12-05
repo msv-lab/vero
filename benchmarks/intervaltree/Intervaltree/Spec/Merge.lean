@@ -566,3 +566,10 @@ def spec_chop_coveredCount_cut_complement (impl : RepoImpl) : Prop :=
     b ≤ e →
       coveredCount x (impl.intervaltree.chop b e ivs)
         = (if b ≤ x ∧ x < e then 0 else coveredCount x ivs)
+
+/-- Every interval emitted by `chop` is a genuine nonempty half-open interval,
+    for arbitrary inputs (including inputs that are not canonical). Empty
+    fragments created by clipping are discarded. -/
+def spec_chop_output_nonempty (impl : RepoImpl) : Prop :=
+  ∀ (b e : Int) (ivs : List Iv),
+    ∀ iv ∈ impl.intervaltree.chop b e ivs, iv.lo < iv.hi

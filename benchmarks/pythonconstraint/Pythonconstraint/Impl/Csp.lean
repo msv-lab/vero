@@ -28,12 +28,12 @@ Representation (mathlib-free, all core `Nat`/`List`):
 
 python-constraint's `BacktrackingSolver` prunes the search with forward-checking
 and orders variables by the Degree/MRV heuristics; those choices change the
-*order* in which solutions are produced and the *efficiency* of the search, but
-never the *set* of solutions (which is what the specifications pin). The faithful
-port of the observable behavior is therefore: enumerate the cartesian product of
-the domains in variable order and keep the assignments that satisfy every
-constraint. `getSolutions` returns them all; `getSolution` returns the first (or
-`none`); `solutionCount` is the number found.
+*order* in which solutions are produced and the *efficiency* of the search. This
+Lean benchmark specifies its own observable output order: enumerate the Cartesian
+product in variable order, follow each domain's supplied value order, then keep
+assignments satisfying every constraint. `getSolutions` returns that ordered
+list; `getSolution` returns its first element (or `none`); `solutionCount` is its
+length.
 
 All functions are total, terminating `def`s (recursion is structural over the
 domain list); no `Float`.

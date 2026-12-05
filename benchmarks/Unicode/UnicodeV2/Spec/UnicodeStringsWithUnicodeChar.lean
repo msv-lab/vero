@@ -43,3 +43,31 @@ def spec_uniChar_utf16_roundtrip (impl : RepoImpl) : Prop :=
   ∀ (s : String) (ws : List UInt16),
     impl.unicodeV2.uniCharToUTF16Checked s = some ws →
     impl.unicodeV2.uniCharFromUTF16Checked ws = some s
+
+/-- Explicit UTF-16 code units for one scalar according to Unicode Table 3-5. -/
+def spec_helper_uniChar_utf16_units (c : Char) : List UInt16 :=
+  let scalar := c.val.toNat
+  if scalar < 0x10000 then
+    [scalar.toUInt16]
+  else
+    let offset := scalar - 0x10000
+    [(0xD800 + offset / 0x400).toUInt16, (0xDC00 + offset % 0x400).toUInt16]
+
+/-- Every Unicode string encodes successfully to its standard UTF-8 bytes. -/
+def spec_uniChar_to_utf8_exact (impl : RepoImpl) : Prop :=
+  ∀ s : String, impl.unicodeV2.uniCharToUTF8Checked s = some s.toUTF8.data.toList
+
+/-- Checked UTF-8 decoding produces the decoded string on well-formed input and rejects malformed bytes. -/
+def spec_uniChar_from_utf8_exact (impl : RepoImpl) : Prop :=
+  ∀ bs : List UInt8, impl.unicodeV2.uniCharFromUTF8Checked bs = String.fromUTF8? ⟨bs.toArray⟩
+
+/-- Every Unicode string encodes successfully by concatenating its scalars' UTF-16 code units. -/
+def spec_uniChar_to_utf16_exact (impl : RepoImpl) : Prop :=
+  ∀ s : String, impl.unicodeV2.uniCharToUTF16Checked s =
+    some (s.toList.flatMap spec_helper_uniChar_utf16_units)
+
+/-- Checked UTF-16 decoding returns a string exactly when its scalar encodings form the input. -/
+def spec_uniChar_from_utf16_exact (impl : RepoImpl) : Prop :=
+  ∀ (ws : List UInt16) (s : String),
+    impl.unicodeV2.uniCharFromUTF16Checked ws = some s ↔
+      ws = s.toList.flatMap spec_helper_uniChar_utf16_units

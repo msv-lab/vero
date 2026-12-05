@@ -169,6 +169,12 @@ def spec_pad_square (impl : RepoImpl) : Prop :=
     (impl.munkres.padMatrix M).length = n ∧
     (∀ row ∈ impl.munkres.padMatrix M, row.length = n)
 
+/-- Preserve every input cell and fill every new cell with zero.
+The separate square-shape law fixes the valid output indices. -/
+def spec_pad_preserves_cells (impl : RepoImpl) : Prop :=
+  ∀ (M : List (List Nat)) (i j : Nat),
+    refMatGetN (impl.munkres.padMatrix M) i j = refMatGetN M i j
+
 /-- `padMatrix` is the identity on matrices that are **already square** — padding
     an n×n matrix returns it unchanged, so the optimal assignment (hence its
     cost) is untouched. Pins padding to preserve square input exactly (a variant
@@ -218,6 +224,19 @@ def spec_compute_feasible (impl : RepoImpl) : Prop :=
   ∀ (M : List (List Nat)) (n : Nat), Square M n →
     (impl.munkres.compute M).map Prod.fst = List.range n ∧
     isPermOf n (colVec n (impl.munkres.compute M))
+
+/-- On a rectangular matrix, return the original cells of a minimum-cost
+square completion in row order. Coordinates outside the rectangle contribute
+zero under the reference cost, and ties may choose any optimal completion. -/
+def spec_compute_rectangular_optimal (impl : RepoImpl) : Prop :=
+  ∀ (M : List (List Nat)),
+    let width := (M.headD []).length
+    (∀ row ∈ M, row.length = width) →
+    let n := Nat.max M.length width
+    ∃ p ∈ perms n,
+      impl.munkres.compute M =
+        ((List.range n).zip p).filter (fun cell => cell.1 < M.length && cell.2 < width) ∧
+      ∀ q ∈ perms n, permCost M p ≤ permCost M q
 
 /-- Assignment lies in the oracle: for a square matrix, the column vector of
     `compute M` is one of the enumerated permutations, `colVec n (compute M) ∈

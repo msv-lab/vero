@@ -296,3 +296,20 @@ def spec_sortedSet_discard_exact (impl : RepoImpl) : Prop :=
     impl.sortedcontainersCore.sortedSetDiscard xs x =
       let i := spec_helper_lowerRank xs x
       if xs[i]? == some x then xs.eraseIdx i else xs
+
+/-- The difference of two sorted sets is strictly ordered and contains exactly
+the values from the first set absent from the second set. -/
+def spec_sortedSet_difference_exact (impl : RepoImpl) : Prop :=
+  ∀ (a b : SortedContainers.SortedSet Nat),
+    a.Pairwise (· < ·) → b.Pairwise (· < ·) →
+    let result := impl.sortedcontainersCore.sortedSetDifference a b
+    result.Pairwise (· < ·) ∧ (∀ x, x ∈ result ↔ x ∈ a ∧ x ∉ b)
+
+/-- The symmetric difference is strictly ordered and contains exactly the values
+present in one of the two sorted sets. -/
+def spec_sortedSet_symmetricDifference_exact (impl : RepoImpl) : Prop :=
+  ∀ (a b : SortedContainers.SortedSet Nat),
+    a.Pairwise (· < ·) → b.Pairwise (· < ·) →
+    let result := impl.sortedcontainersCore.sortedSetSymmetricDifference a b
+    result.Pairwise (· < ·) ∧
+      (∀ x, x ∈ result ↔ (x ∈ a ∧ x ∉ b) ∨ (x ∈ b ∧ x ∉ a))

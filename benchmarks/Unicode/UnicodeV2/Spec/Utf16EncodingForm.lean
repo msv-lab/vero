@@ -76,3 +76,11 @@ def spec_utf16_split_prefix_some_is_well_formed (impl : RepoImpl) : Prop :=
 /-- Scored wrapper for UTF-16 split-prefix prefix preservation. -/
 def spec_utf16_split_prefix_is_actual_prefix (impl : RepoImpl) : Prop :=
   Utf16.spec_split_prefix_is_actual_prefix impl
+
+/-- The UTF-16 prefix splitter returns exactly a minimal well-formed prefix, when one exists.
+    The fixed predicate recognizes BMP singletons and surrogate pairs as in `Utf16EncodingForm.dfy`. -/
+def spec_utf16_split_prefix_exact (impl : RepoImpl) : Prop :=
+  ∀ (s pfx : List Utf16CodeUnit),
+    impl.unicodeV2.utf16SplitPrefixMinimalWellFormedCodeUnitSubsequence s = some pfx ↔
+      Unicode.utf16IsMinimalWellFormedCodeUnitSubsequence pfx = true ∧
+        ∃ rest, s = pfx ++ rest

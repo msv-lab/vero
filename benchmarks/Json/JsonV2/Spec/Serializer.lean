@@ -63,6 +63,14 @@ def serializerNumberDigits (n : Nat) : serializerBytes :=
 termination_by n
 decreasing_by exact Nat.div_lt_self (by omega) (by decide)
 
+/-- Integer serialization uses signed ASCII decimal with no leading zeroes and counts the sign toward the length limit. -/
+def spec_serializer_int_bytes (impl : RepoImpl) : Prop :=
+  ∀ n : Int,
+    let digits := serializerNumberDigits n.natAbs
+    let bs := if n < 0 then (45 : UInt8) :: digits else digits
+    impl.json.serializer_int n =
+      if bs.length ≥ 2 ^ 32 then .error (.intTooLarge n) else .ok bs
+
 /-- Signed decimal bytes subject to the source serializer's magnitude length bound. -/
 def serializerNumberIntegerBytes (n : Int) : serializerResult serializerBytes :=
   let digits := serializerNumberDigits n.natAbs

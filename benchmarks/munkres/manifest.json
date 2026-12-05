@@ -62,10 +62,12 @@
      "specs": [
       "spec_assignmentCost_fold",
       "spec_pad_square",
+      "spec_pad_preserves_cells",
       "spec_pad_square_id",
       "spec_makeCost_entrywise",
       "spec_makeCost_duality",
       "spec_compute_feasible",
+      "spec_compute_rectangular_optimal",
       "spec_compute_colVec_mem",
       "spec_compute_optimal_value",
       "spec_compute_achieves_min",
