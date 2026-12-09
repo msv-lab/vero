@@ -872,9 +872,11 @@ def spec_final_order_unique_recency_prefix (impl : RepoImpl) : Prop :=
 def spec_applyOps_injective_rename_state (impl : RepoImpl) : Prop :=
   ∀ (cap : Nat) (ops : List Nat) (f : Nat → Nat),
     Function.Injective f →
-    let original := applyOps impl.cachetools.put (impl.cachetools.empty cap) ops
-    let renamed := applyOps impl.cachetools.put (impl.cachetools.empty cap) (ops.map f)
-    (renamed.capacity, renamed.order) = (original.capacity, original.order.map f)
+    applyOps impl.cachetools.put (impl.cachetools.empty cap) (ops.map f)
+      = { capacity :=
+            (applyOps impl.cachetools.put (impl.cachetools.empty cap) ops).capacity,
+          order :=
+            (applyOps impl.cachetools.put (impl.cachetools.empty cap) ops).order.map f }
 
 -- ══ Over-capacity direct-input truncation, split-frame, and victim-recency laws ══
 -- A family of clean end-facts anchored on `put`/`get`/`lruKey` applied to
@@ -934,12 +936,15 @@ def spec_existing_key_split_frame (impl : RepoImpl) : Prop :=
   ∀ (c : Lru) (k : Nat) (newer older : List Nat),
     c.order.Nodup →
     c.order = newer ++ (k :: older) →
-    let moved := k :: (newer ++ older)
-    let touched := impl.cachetools.get c k
-    let inserted := impl.cachetools.put c k
-    (touched.capacity, touched.order) = (c.capacity, moved) ∧
-    (inserted.capacity, inserted.order) =
-      (c.capacity, if moved.length > c.capacity then moved.dropLast else moved)
+    (impl.cachetools.get c k =
+      { capacity := c.capacity, order := k :: (newer ++ older) }) ∧
+    (impl.cachetools.put c k =
+      { capacity := c.capacity,
+        order :=
+          if (k :: (newer ++ older)).length > c.capacity then
+            (k :: (newer ++ older)).dropLast
+          else
+            k :: (newer ++ older) })
 
 /-- First-occurrence recency frame of a `get` hit on an over-capacity direct
     cache: for a `Nodup` cache whose `order` exceeds `capacity`, touching a
