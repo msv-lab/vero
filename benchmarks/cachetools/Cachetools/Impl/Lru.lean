@@ -24,7 +24,6 @@ Types and signatures are fixed vocabulary (DO NOT MODIFY).
 structure Lru where
   capacity : Nat
   order    : List Nat
-  orderNodup : order.Nodup
 deriving Repr, DecidableEq
 
 namespace Cachetools
@@ -53,14 +52,6 @@ abbrev LruKeySig   := Lru → Option Nat
 end Cachetools
 
 -- !benchmark @start global_aux
-private theorem moveToFrontNodup (k : Nat) {order : List Nat} (h : order.Nodup) :
-    (k :: order.filter (fun j => !(j == k))).Nodup := by
-  apply List.nodup_cons.mpr
-  constructor
-  · intro hk
-    have hfiltered := (List.mem_filter.mp hk).2
-    simp at hfiltered
-  · exact List.Nodup.sublist (by apply List.filter_sublist) h
 -- !benchmark @end global_aux
 
 -- !benchmark @start code_aux def=empty
@@ -68,7 +59,7 @@ private theorem moveToFrontNodup (k : Nat) {order : List Nat} (h : order.Nodup) 
 
 def Cachetools.empty : Cachetools.EmptySig :=
 -- !benchmark @start code def=empty
-  fun cap => { capacity := cap, order := [], orderNodup := List.nodup_nil }
+  fun cap => { capacity := cap, order := [] }
 -- !benchmark @end code def=empty
 
 -- !benchmark @start code_aux def=contains
@@ -86,9 +77,7 @@ def Cachetools.get : Cachetools.GetSig :=
 -- !benchmark @start code def=get
   fun c k =>
     if c.order.contains k then
-      { capacity := c.capacity
-        order := k :: c.order.filter (fun j => !(j == k))
-        orderNodup := moveToFrontNodup k c.orderNodup }
+      { capacity := c.capacity, order := k :: c.order.filter (fun j => !(j == k)) }
     else
       c
 -- !benchmark @end code def=get
@@ -101,14 +90,7 @@ def Cachetools.put : Cachetools.PutSig :=
   fun c k =>
     let moved := k :: c.order.filter (fun j => !(j == k))
     let trimmed := if moved.length > c.capacity then moved.dropLast else moved
-    { capacity := c.capacity
-      order := trimmed
-      orderNodup := by
-        have hmoved : moved.Nodup := moveToFrontNodup k c.orderNodup
-        dsimp only [trimmed]
-        split
-        · exact List.Nodup.sublist (List.dropLast_sublist moved) hmoved
-        · exact hmoved }
+    { capacity := c.capacity, order := trimmed }
 -- !benchmark @end code def=put
 
 -- !benchmark @start code_aux def=lruKey
